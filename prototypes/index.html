@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 9l7 14 7-14h-3.5L16 17.5 12.5 9H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Velox Browser — Trung tâm Trình diễn Thiết kế Đa Nền tảng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <script src="./shared/runtime.js"></script>
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--surface-0);
+    }
+
+    .hub-bar {
+      background-color: var(--surface-1);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: var(--sp-2) var(--sp-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+      z-index: 20;
+    }
+
+    .hub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--r-sm);
+      background-color: var(--accent);
+      color: var(--accent-on);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: var(--fs-label);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-1);
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+    }
+
+    .nav-tab {
+      min-height: 36px;
+      padding: 0 var(--sp-3);
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--fs-label);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+    .nav-tab:hover { background-color: var(--surface-2); color: var(--text-primary); }
+    .nav-tab[aria-selected="true"] {
+      background-color: var(--accent);
+      color: var(--accent-on);
+    }
+
+    .inspector {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+      padding-top: var(--sp-2);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .insp-group {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-1);
+      flex-wrap: wrap;
+    }
+
+    .insp-label {
+      font-size: var(--fs-caption);
+      color: var(--text-dim);
+      font-weight: 600;
+      margin-right: var(--sp-1);
+    }
+
+    .seg {
+      display: inline-flex;
+      background-color: var(--surface-2);
+      padding: 2px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg button {
+      min-height: 28px;
+      padding: 0 var(--sp-2);
+      border: 0;
+      border-radius: var(--r-xs);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button[aria-pressed="true"] {
+      background-color: var(--surface-1);
+      color: var(--text-primary);
+      box-shadow: var(--elev-1);
+    }
+
+    .insp-select {
+      min-height: 32px;
+      padding: 0 var(--sp-2);
+      border-radius: var(--r-xs);
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface-3);
+      color: var(--text-primary);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+    }
+
+    .frame-wrap {
+      flex: 1;
+      display: flex;
+      min-height: 760px;
+    }
+
+    #hub-frame {
+      width: 100%;
+      flex: 1;
+      border: 0;
+      display: block;
+      background-color: var(--surface-0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: var(--scrim);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-4);
+      z-index: 50;
+    }
+    .modal-backdrop[data-open="true"] { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-xl);
+      box-shadow: var(--elev-3);
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .doc-link {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-3);
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+    .doc-link:hover { border-color: var(--accent-border); background-color: var(--surface-2); }
+  </style>
+</head>
+<body>
+  <header class="hub-bar">
+    <div class="hub-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">V</div>
+        <div>
+          <div class="t-label">Velox Browser Design Hub</div>
+          <div class="t-caption" id="hub-persona-caption">Persona: Kỹ sư / Developer · AI-as-Core + BYOK</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs no-scrollbar" aria-label="Phân khu thiết kế">
+        <button class="nav-tab" data-view="./desktop-browser.html" aria-selected="true">1. Desktop (Mac &amp; PC)</button>
+        <button class="nav-tab" data-view="./mobile-native.html" aria-selected="false">2. Mobile Native (iOS &amp; Android)</button>
+        <button class="nav-tab" data-view="./byok-ai-studio.html" aria-selected="false">3. BYOK &amp; Persona Studio</button>
+        <button class="nav-tab" data-view="./ecosystem-sync.html" aria-selected="false">4. Tải Đa Nền tảng &amp; E2EE Sync</button>
+      </nav>
+
+      <div class="insp-group">
+        <button type="button" class="btn" id="btn-open-specs">6 Tài liệu Đặc tả</button>
+        <a class="btn btn-soft" id="btn-standalone" href="./desktop-browser.html" target="_blank" rel="noopener">Mở riêng ↗</a>
+      </div>
+    </div>
+
+    <div class="inspector" aria-label="Bộ công cụ kiểm thử giao diện">
+      <div class="insp-group">
+        <span class="insp-label">Nền:</span>
+        <div class="seg" role="group" aria-label="Chọn trạng thái nền">
+          <button type="button" data-set-theme="system" aria-pressed="true">Theo hệ thống</button>
+          <button type="button" data-set-theme="light" aria-pressed="false">Sáng</button>
+          <button type="button" data-set-theme="dark" aria-pressed="false">Tối</button>
+        </div>
+      </div>
+
+      <div class="insp-group">
+        <label class="insp-label" for="sel-persona">Đối tượng:</label>
+        <select id="sel-persona" class="insp-select">
+          <option value="dev">1. Kỹ sư / Developer</option>
+          <option value="research">2. Nghiên cứu / Học thuật</option>
+          <option value="finance">3. Tài chính / Kinh doanh</option>
+          <option value="creator">4. Sáng tạo / Đa tài khoản</option>
+          <option value="everyday">5. Phổ thông / An toàn</option>
+        </select>
+      </div>
+
+      <div class="insp-group">
+        <span class="insp-label">Cỡ chữ:</span>
+        <div class="seg" role="group" aria-label="Chọn cỡ chữ trợ năng">
+          <button type="button" data-set-scale="md" aria-pressed="true">100%</button>
+          <button type="button" data-set-scale="lg" aria-pressed="false">112.5%</button>
+          <button type="button" data-set-scale="xl" aria-pressed="false">125%</button>
+        </div>
+      </div>
+
+      <div class="insp-group">
+        <span class="insp-label">Trạng thái:</span>
+        <div class="seg" role="group" aria-label="Ép trạng thái dữ liệu">
+          <button type="button" data-set-state="ready" aria-pressed="true">Đủ dữ liệu</button>
+          <button type="button" data-set-state="loading" aria-pressed="false">Đang tải</button>
+          <button type="button" data-set-state="empty" aria-pressed="false">Rỗng</button>
+          <button type="button" data-set-state="error" aria-pressed="false">Lỗi</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="frame-wrap">
+    <iframe id="hub-frame" title="Khung xem thiết kế Velox Browser" src="./desktop-browser.html"></iframe>
+  </main>
+
+  <div class="modal-backdrop" id="spec-modal" role="dialog" aria-modal="true" aria-labelledby="spec-modal-title" data-open="false">
+    <div class="modal-card">
+      <div class="hub-row">
+        <h2 class="t-title" id="spec-modal-title">Thư mục Tài liệu Đặc tả (docs/)</h2>
+        <button type="button" class="btn" id="btn-close-specs" aria-label="Đóng danh sách tài liệu">Đóng</button>
+      </div>
+      <p class="t-caption">Các tài liệu Markdown đặc tả toàn bộ kiến trúc đa nền tảng, 80 yêu cầu chức năng, 36 chỉ tiêu NFR, lược đồ SQLite, hệ thống Design Tokens và giao thức BYOK/Agent.</p>
+      <a class="doc-link" href="../README.md" target="_blank">
+        <span class="t-label">README.md</span>
+        <span class="t-caption">Tổng quan hệ sinh thái Desktop + iOS + Android + Rust Core</span>
+      </a>
+      <a class="doc-link" href="../docs/01-PRODUCT-ARCHITECTURE-SPEC.md" target="_blank">
+        <span class="t-label">01-PRODUCT-ARCHITECTURE-SPEC.md</span>
+        <span class="t-caption">Kiến trúc 4 HĐH, giải pháp App Store/Play Store, 5 Persona, 8 Milestone</span>
+      </a>
+      <a class="doc-link" href="../docs/02-FUNCTIONAL-REQUIREMENTS.md" target="_blank">
+        <span class="t-label">02-FUNCTIONAL-REQUIREMENTS.md</span>
+        <span class="t-caption">80 Yêu cầu Chức năng (FR-001..FR-080) + Test Case Checklist (TC-001..TC-080)</span>
+      </a>
+      <a class="doc-link" href="../docs/03-NON-FUNCTIONAL-REQUIREMENTS.md" target="_blank">
+        <span class="t-label">03-NON-FUNCTIONAL-REQUIREMENTS.md</span>
+        <span class="t-caption">36 Yêu cầu Phi chức năng: Hiệu năng, Pin, Bảo mật phần cứng, WCAG AA</span>
+      </a>
+      <a class="doc-link" href="../docs/04-DATA-MODEL-SYNC-SPEC.md" target="_blank">
+        <span class="t-label">04-DATA-MODEL-SYNC-SPEC.md</span>
+        <span class="t-caption">Lõi Rust FFI, SQLite WAL + FTS5 + Vector DDL và Đồng bộ E2EE CRDT</span>
+      </a>
+      <a class="doc-link" href="../docs/05-UI-UX-DESIGN-SYSTEM.md" target="_blank">
+        <span class="t-label">05-UI-UX-DESIGN-SYSTEM.md</span>
+        <span class="t-caption">Hệ thống Token, Thang chữ 6 bậc, Bản đồ Màn hình Desktop &amp; Mobile Native</span>
+      </a>
+      <a class="doc-link" href="../docs/06-AI-BYOK-AGENT-PROTOCOL.md" target="_blank">
+        <span class="t-label">06-AI-BYOK-AGENT-PROTOCOL.md</span>
+        <span class="t-caption">BYOK Router, Bảng mã lỗi tiếng Việt, PII Redactor &amp; Agent Safety Gate</span>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var frame = document.getElementById('hub-frame');
+      var standalone = document.getElementById('btn-standalone');
+      var personaSel = document.getElementById('sel-persona');
+      var caption = document.getElementById('hub-persona-caption');
+      var specModal = document.getElementById('spec-modal');
+
+      function syncControls(state) {
+        document.querySelectorAll('[data-set-theme]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === state.themeMode));
+        });
+        document.querySelectorAll('[data-set-scale]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-set-scale') === state.fontScale));
+        });
+        document.querySelectorAll('[data-set-state]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-set-state') === state.dataState));
+        });
+        personaSel.value = state.persona;
+        var pMeta = VeloxProto.PERSONAS[state.persona];
+        var themeLabel = state.themeMode === 'system' ? 'Theo hệ thống' : (state.themeMode === 'dark' ? 'Tối' : 'Sáng');
+        caption.textContent = 'Persona: ' + pMeta.name + ' · Nền: ' + themeLabel + ' · ' + pMeta.layoutHint;
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var view = btn.getAttribute('data-view');
+          document.querySelectorAll('.nav-tab').forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+          });
+          btn.setAttribute('aria-selected', 'true');
+          frame.src = view;
+          standalone.href = view;
+        });
+      });
+
+      frame.addEventListener('load', function () {
+        try {
+          frame.contentWindow.postMessage({ type: 'VELOX_STATE', payload: VeloxProto.getState() }, '*');
+        } catch (_) {}
+      });
+
+      document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          VeloxProto.setState({ themeMode: btn.getAttribute('data-set-theme') });
+        });
+      });
+      document.querySelectorAll('[data-set-scale]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          VeloxProto.setState({ fontScale: btn.getAttribute('data-set-scale') });
+        });
+      });
+      document.querySelectorAll('[data-set-state]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          VeloxProto.setState({ dataState: btn.getAttribute('data-set-state') });
+        });
+      });
+      personaSel.addEventListener('change', function () {
+        VeloxProto.setState({ persona: personaSel.value });
+      });
+
+      document.getElementById('btn-open-specs').addEventListener('click', function () {
+        specModal.setAttribute('data-open', 'true');
+      });
+      document.getElementById('btn-close-specs').addEventListener('click', function () {
+        specModal.setAttribute('data-open', 'false');
+      });
+      specModal.addEventListener('click', function (ev) {
+        if (ev.target === specModal) specModal.setAttribute('data-open', 'false');
+      });
+
+      window.addEventListener('velox:statechange', function (ev) {
+        syncControls(ev.detail);
+      });
+      syncControls(VeloxProto.getState());
+    })();
+  </script>
+</body>
+</html>

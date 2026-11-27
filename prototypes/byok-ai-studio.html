@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 9l7 14 7-14h-3.5L16 17.5 12.5 9H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Velox Browser — Trung tâm Khoá BYOK, Tường lửa PII &amp; Persona Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <script src="./shared/runtime.js"></script>
+  <style>
+    body {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-4);
+    }
+
+    .panel {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-1);
+    }
+
+    .field label {
+      font-size: var(--fs-label);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 40px;
+      padding: var(--sp-2) var(--sp-3);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface-3);
+      color: var(--text-primary);
+    }
+    .textarea {
+      min-height: 108px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: var(--fs-caption);
+      line-height: 1.5;
+    }
+
+    .field-error {
+      font-size: var(--fs-caption);
+      color: var(--danger-fg);
+      display: none;
+    }
+    .field-error[data-visible="true"] { display: block; }
+
+    .provider-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+
+    .provider-row {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+    }
+
+    .role-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .role-table th, .role-table td {
+      text-align: left;
+      padding: var(--sp-2) var(--sp-1);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: var(--fs-label);
+    }
+    .role-table th {
+      color: var(--text-secondary);
+      font-size: var(--fs-caption);
+    }
+
+    /* Monochrome single-hue bar chart starting at 0 (GLOBAL_RULES §B3.5) */
+    .chart-box {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--sp-2);
+      height: 140px;
+      padding: var(--sp-3) var(--sp-2) 0;
+      border-bottom: 1px solid var(--border-strong);
+      border-left: 1px solid var(--border-subtle);
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      height: 100%;
+    }
+    .bar-fill {
+      width: 100%;
+      max-width: 34px;
+      border-radius: 6px 6px 0 0;
+      background-color: var(--accent);
+      transition: transform var(--dur-base) var(--ease-out);
+    }
+    .bar-labels {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: var(--sp-2);
+      text-align: center;
+      padding-top: var(--sp-1);
+    }
+
+    .persona-tabs {
+      display: flex;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: var(--sp-3); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header style="display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-3); flex-wrap:wrap;">
+    <div>
+      <span class="pill pill-accent">Zero-Middleman Architecture</span>
+      <h1 class="t-display" style="margin-top:var(--sp-1);">BYOK Keychain Vault &amp; AI Orchestration</h1>
+      <p class="t-body prose-measure" style="color:var(--text-secondary);">
+        Cắm API Key trực tiếp vào khoá phần cứng trên thiết bị hoặc dùng Ollama / On-Device AI miễn phí.
+      </p>
+    </div>
+    <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+      <button type="button" class="btn btn-soft" id="btn-scan-ollama">Quét Ollama Local (127.0.0.1:11434)</button>
+      <span class="pill pill-success mono" id="ollama-status">Ollama: Đã tìm thấy 3 model ($0)</span>
+    </div>
+  </header>
+
+  <!-- Ready Content -->
+  <div id="studio-ready" style="display:flex; flex-direction:column; gap:var(--sp-4);">
+    <div class="grid-2">
+      <!-- 1. Hardware Keychain Vault Form -->
+      <section class="card panel" aria-labelledby="vault-title">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2);">
+          <h2 class="t-title" id="vault-title">1. Thêm / Kiểm tra Khoá API</h2>
+          <span class="pill pill-success">OS Hardware Keychain</span>
+        </div>
+
+        <form id="byok-form" novalidate style="display:flex; flex-direction:column; gap:var(--sp-3);">
+          <div class="field">
+            <label for="prov-select">Nhà cung cấp AI</label>
+            <select id="prov-select" class="select">
+              <option value="openai">OpenAI (GPT-5 / GPT-4o)</option>
+              <option value="anthropic">Anthropic (Claude Sonnet / Opus)</option>
+              <option value="gemini">Google Gemini (Flash / Pro)</option>
+              <option value="deepseek">DeepSeek (V3 / R1)</option>
+              <option value="groq">Groq (Llama 4 Ultra-Fast)</option>
+              <option value="custom">Custom OpenAI-Compatible Endpoint</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="api-key-input">API Key (mã hoá phần cứng, không ghi văn bản rõ lên đĩa)</label>
+            <input id="api-key-input" type="password" class="input mono" autocomplete="off" value="sk-proj-velox-demo-valid-9988776655" />
+            <span class="field-error" id="key-err">Khoá API chưa đúng định dạng tối thiểu 16 ký tự (ví dụ sk-... hoặc AIza...). Vui lòng kiểm tra lại, dữ liệu bạn đã gõ vẫn được giữ nguyên.</span>
+          </div>
+
+          <div style="display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" id="btn-test-key">Kiểm tra &amp; Lưu vào Keychain</button>
+            <span class="t-caption" id="key-test-feedback">Sẵn sàng kiểm tra kết nối trực tiếp</span>
+          </div>
+        </form>
+
+        <div class="provider-list" aria-label="Danh sách nhà cung cấp đã cấu hình">
+          <div class="provider-row">
+            <div>
+              <div class="t-label">Ollama Local Daemon (127.0.0.1:11434)</div>
+              <div class="t-caption">qwen3:8b · llama3.2 · gemma3:4b (Chi phí $0.00)</div>
+            </div>
+            <span class="pill pill-success">Đang bật · Fast</span>
+          </div>
+          <div class="provider-row">
+            <div>
+              <div class="t-label">Anthropic Claude (Keychain Ref #anth_01)</div>
+              <div class="t-caption">claude-sonnet-4-5 · Fallback #1</div>
+            </div>
+            <span class="pill pill-accent">Reasoning</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 4-Role Routing & Budget Chart -->
+      <section class="card panel" aria-labelledby="router-title">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2);">
+          <h2 class="t-title" id="router-title">2. Định tuyến 4 Vai trò &amp; Ngân sách 7 ngày</h2>
+          <span class="pill mono">Hôm nay: $0.0420 / $1.00</span>
+        </div>
+
+        <table class="role-table">
+          <thead>
+            <tr>
+              <th>Vai trò Tác vụ</th>
+              <th>Mô hình Chính</th>
+              <th>Dự phòng khi 429</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Fast</strong> (Gom tab, tên file)</td>
+              <td class="mono">Ollama qwen3 ($0)</td>
+              <td class="mono">Gemini Flash-Lite</td>
+            </tr>
+            <tr>
+              <td><strong>Balanced</strong> (Chat, dịch)</td>
+              <td class="mono">Gemini 2.5 Flash</td>
+              <td class="mono">DeepSeek V3</td>
+            </tr>
+            <tr>
+              <td><strong>Reasoning</strong> (Đa tab, Dev)</td>
+              <td class="mono">Claude Sonnet</td>
+              <td class="mono">DeepSeek R1</td>
+            </tr>
+            <tr>
+              <td><strong>Vision</strong> (Ảnh, biểu đồ)</td>
+              <td class="mono">Gemini 2.5 Pro</td>
+              <td class="mono">GPT-4o</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-1);">
+            <span class="t-label">Chi phí BYOK 7 ngày gần nhất (USD — Trục bắt đầu từ 0)</span>
+            <span class="t-caption mono">Trần cứng: $1.00/ngày</span>
+          </div>
+          <div class="chart-box" aria-label="Biểu đồ chi phí 7 ngày">
+            <div class="bar-col"><span class="t-caption mono">0.08</span><div class="bar-fill" style="height:40%;"></div></div>
+            <div class="bar-col"><span class="t-caption mono">0.14</span><div class="bar-fill" style="height:70%;"></div></div>
+            <div class="bar-col"><span class="t-caption mono">0.06</span><div class="bar-fill" style="height:30%;"></div></div>
+            <div class="bar-col"><span class="t-caption mono">0.18</span><div class="bar-fill" style="height:90%;"></div></div>
+            <div class="bar-col"><span class="t-caption mono">0.09</span><div class="bar-fill" style="height:45%;"></div></div>
+            <div class="bar-col"><span class="t-caption mono">0.11</span><div class="bar-fill" style="height:55%;"></div></div>
+            <div class="bar-col"><span class="t-caption mono">0.04</span><div class="bar-fill" style="height:22%;"></div></div>
+          </div>
+          <div class="bar-labels t-caption">
+            <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>Nay</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <!-- 3. Live PII & Secret Redactor -->
+      <section class="card panel" aria-labelledby="redactor-title">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+          <h2 class="t-title" id="redactor-title">3. Tường lửa PII &amp; Secret Redactor</h2>
+          <span class="pill pill-success" id="redact-count-pill">Đã che 4 mục nhạy cảm</span>
+        </div>
+
+        <div class="field">
+          <label for="redact-src">Văn bản thô từ trang web / Console (thử chỉnh sửa trực tiếp)</label>
+          <textarea id="redact-src" class="textarea">Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.demo
+OPENAI_API_KEY=sk-proj-99887766554433221100aabbcc
+Liên hệ: dev.lead@velox.vn · SĐT: 0912345678</textarea>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-label); cursor:pointer;">
+          <input type="checkbox" id="chk-redact-pii" checked />
+          <span>Che thêm Email &amp; Số điện thoại cá nhân (PII)</span>
+        </label>
+
+        <div class="field">
+          <label for="redact-out">Dữ liệu thực tế gửi tới Cloud API sau khi lọc</label>
+          <textarea id="redact-out" class="textarea" readonly></textarea>
+        </div>
+      </section>
+
+      <!-- 4. Adaptive Persona Customizer -->
+      <section class="card panel" aria-labelledby="persona-studio-title">
+        <h2 class="t-title" id="persona-studio-title">4. Tuỳ biến 5 Hồ sơ Người dùng (Personas)</h2>
+        <div class="persona-tabs" id="persona-btns" role="group" aria-label="Chọn Persona để xem cấu hình">
+          <button type="button" class="btn" data-p="dev">1. Developer</button>
+          <button type="button" class="btn" data-p="research">2. Nghiên cứu</button>
+          <button type="button" class="btn" data-p="finance">3. Tài chính</button>
+          <button type="button" class="btn" data-p="creator">4. Đa tài khoản</button>
+          <button type="button" class="btn" data-p="everyday">5. Phổ thông</button>
+        </div>
+
+        <div class="card" style="padding:var(--sp-4); background:var(--surface-3); display:flex; flex-direction:column; gap:var(--sp-2);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="t-heading" id="p-name">Kỹ sư / Developer</span>
+            <span class="pill pill-accent" id="p-space">Space: Kỹ thuật &amp; API</span>
+          </div>
+          <p class="t-caption" id="p-layout">Bố cục mặc định: Tab Dọc + Split-View + DevLens</p>
+          <div class="field">
+            <label for="p-prompt">System Prompt Gốc cho Persona này</label>
+            <textarea id="p-prompt" class="textarea" style="min-height:80px;"></textarea>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Loading Skeleton State -->
+  <div id="studio-loading" style="display:none; flex-direction:column; gap:var(--sp-4);">
+    <div class="grid-2">
+      <div class="skeleton" style="height:360px;"></div>
+      <div class="skeleton" style="height:360px;"></div>
+    </div>
+    <div class="grid-2">
+      <div class="skeleton" style="height:320px;"></div>
+      <div class="skeleton" style="height:320px;"></div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div id="studio-empty" style="display:none;">
+    <div class="state-box">
+      <h2 class="t-heading">Chưa cấu hình nhà cung cấp AI nào</h2>
+      <p class="t-body">Bạn có thể cắm API Key của OpenAI/Claude/Gemini/DeepSeek hoặc bật Ollama cục bộ miễn phí ngay trên máy.</p>
+      <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Thêm khoá API đầu tiên</button>
+        <button type="button" class="btn" onclick="VeloxProto.setState({dataState:'ready'})">Quét Ollama miễn phí</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div id="studio-error" style="display:none;">
+    <div class="state-box state-box-error">
+      <h2 class="t-heading">Đã chạm trần ngân sách ngày (AI_BUDGET_EXCEEDED)</h2>
+      <p class="t-body" style="color:inherit;">Chi tiêu hôm nay đã đạt trần $1.00 để bảo vệ ví BYOK của bạn. Mọi cuộc gọi cloud đang tạm khoá.</p>
+      <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Chuyển toàn bộ sang Ollama ($0)</button>
+        <button type="button" class="btn" onclick="VeloxProto.setState({dataState:'ready'})">Điều chỉnh hạn mức</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var keyInput = document.getElementById('api-key-input');
+      var keyErr = document.getElementById('key-err');
+      var btnTest = document.getElementById('btn-test-key');
+      var keyFeedback = document.getElementById('key-test-feedback');
+
+      function validateKeyOnBlur() {
+        var v = keyInput.value.trim();
+        var valid = v.length >= 16 && (/^(sk-|AIza|gsk_|xai-)/.test(v) || v.length >= 24);
+        keyErr.setAttribute('data-visible', String(!valid));
+        return valid;
+      }
+      keyInput.addEventListener('blur', validateKeyOnBlur);
+
+      document.getElementById('byok-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (!validateKeyOnBlur()) return;
+        btnTest.disabled = true;
+        btnTest.textContent = 'Đang kiểm tra kết nối...';
+        keyFeedback.textContent = 'Đang xác thực trực tiếp với nhà cung cấp...';
+        setTimeout(function () {
+          btnTest.disabled = false;
+          btnTest.textContent = 'Kiểm tra & Lưu vào Keychain';
+          keyFeedback.textContent = 'Kết nối thành công (184ms) · Đã lưu an toàn vào OS Keychain.';
+        }, 420);
+      });
+
+      document.getElementById('btn-scan-ollama').addEventListener('click', function () {
+        document.getElementById('ollama-status').textContent = 'Ollama: Đang hoạt động · 3 model ($0)';
+      });
+
+      // Live PII Redactor
+      var srcArea = document.getElementById('redact-src');
+      var outArea = document.getElementById('redact-out');
+      var chkPii = document.getElementById('chk-redact-pii');
+      var countPill = document.getElementById('redact-count-pill');
+
+      function runRedactor() {
+        var res = VeloxProto.redactSensitive(srcArea.value, chkPii.checked);
+        outArea.value = res.sanitized;
+        countPill.textContent = 'Đã che ' + res.total + ' mục nhạy cảm';
+      }
+      srcArea.addEventListener('input', runRedactor);
+      chkPii.addEventListener('change', runRedactor);
+      runRedactor();
+
+      // Persona buttons
+      document.querySelectorAll('#persona-btns button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          VeloxProto.setState({ persona: btn.getAttribute('data-p') });
+        });
+      });
+
+      function syncStudioState(state) {
+        var meta = VeloxProto.PERSONAS[state.persona];
+        document.getElementById('p-name').textContent = meta.name;
+        document.getElementById('p-space').textContent = 'Space: ' + meta.space;
+        document.getElementById('p-layout').textContent = 'Bố cục mặc định: ' + meta.layoutHint;
+        document.getElementById('p-prompt').value = meta.prompt;
+
+        document.querySelectorAll('#persona-btns button').forEach(function (btn) {
+          var active = btn.getAttribute('data-p') === state.persona;
+          btn.className = active ? 'btn btn-primary' : 'btn';
+        });
+
+        document.getElementById('studio-ready').style.display = state.dataState === 'ready' ? 'flex' : 'none';
+        document.getElementById('studio-loading').style.display = state.dataState === 'loading' ? 'flex' : 'none';
+        document.getElementById('studio-empty').style.display = state.dataState === 'empty' ? 'block' : 'none';
+        document.getElementById('studio-error').style.display = state.dataState === 'error' ? 'block' : 'none';
+      }
+
+      window.addEventListener('velox:statechange', function (ev) { syncStudioState(ev.detail); });
+      syncStudioState(VeloxProto.getState());
+    })();
+  </script>
+</body>
+</html>

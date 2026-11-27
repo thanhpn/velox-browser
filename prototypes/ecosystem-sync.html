@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 9l7 14 7-14h-3.5L16 17.5 12.5 9H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Velox Browser — Tải Đa Nền tảng &amp; Đồng bộ Zero-Knowledge E2EE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <script src="./shared/runtime.js"></script>
+  <style>
+    body {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-5);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--sp-3);
+    }
+
+    .dl-card {
+      padding: var(--sp-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+      justify-content: space-between;
+    }
+
+    .sync-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: var(--sp-4);
+    }
+
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--sp-2);
+    }
+    .word-chip {
+      padding: var(--sp-2);
+      border-radius: var(--r-xs);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: var(--fs-caption);
+      text-align: center;
+    }
+    .word-grid[data-hidden="true"] .word-chip {
+      filter: blur(5px);
+      user-select: none;
+    }
+
+    .device-item {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+
+    .qr-box {
+      width: 156px;
+      height: 156px;
+      padding: var(--sp-2);
+      border-radius: var(--r-md);
+      background-color: #ffffff;
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: var(--sp-3); }
+      .sync-grid { grid-template-columns: 1fr; }
+      .word-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header style="display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-3); flex-wrap:wrap;">
+    <div>
+      <span class="pill pill-accent">Cross-Platform Release &amp; E2EE Sync Chain</span>
+      <h1 class="t-display" style="margin-top:var(--sp-1);">Tải Velox Browser &amp; Đồng bộ Không Tài Khoản</h1>
+      <p class="t-body prose-measure" style="color:var(--text-secondary);">
+        Một chuỗi đồng bộ XChaCha20-Poly1305 nối liền Mac, Windows/Linux PC, iPhone và Android — không email, không máy chủ đọc được dữ liệu của bạn.
+      </p>
+    </div>
+    <span class="pill pill-success">Phiên bản V1.0.0 · Chromium 135 Core</span>
+  </header>
+
+  <div id="eco-ready" style="display:flex; flex-direction:column; gap:var(--sp-5);">
+    <!-- 1. Five Platform Targets -->
+    <section aria-labelledby="dl-title" style="display:flex; flex-direction:column; gap:var(--sp-3);">
+      <h2 class="t-title" id="dl-title">1. Tải về cho 5 Đích Hệ điều hành</h2>
+      <div class="dl-grid">
+        <article class="card dl-card">
+          <div>
+            <span class="pill pill-accent">macOS</span>
+            <h3 class="t-heading" style="margin-top:var(--sp-2);">Mac Universal (.dmg)</h3>
+            <p class="t-caption">Apple Silicon (M1–M4) &amp; Intel · Tích hợp Keychain + Notarized</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="t-caption mono">104 MB</span>
+            <button type="button" class="btn btn-primary">Tải bản Mac</button>
+          </div>
+        </article>
+
+        <article class="card dl-card">
+          <div>
+            <span class="pill pill-accent">Windows PC</span>
+            <h3 class="t-heading" style="margin-top:var(--sp-2);">Windows 10/11 (.exe)</h3>
+            <p class="t-caption">x64 &amp; ARM64 · DPAPI Hardware Vault + Authenticode</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="t-caption mono">98 MB</span>
+            <button type="button" class="btn btn-primary">Tải bản PC</button>
+          </div>
+        </article>
+
+        <article class="card dl-card">
+          <div>
+            <span class="pill">Linux</span>
+            <h3 class="t-heading" style="margin-top:var(--sp-2);">AppImage / .deb</h3>
+            <p class="t-caption">Ubuntu / Fedora / Arch · Secret Service Keyring</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="t-caption mono">101 MB</span>
+            <button type="button" class="btn">Tải Linux</button>
+          </div>
+        </article>
+
+        <article class="card dl-card">
+          <div>
+            <span class="pill pill-accent">iOS 17+</span>
+            <h3 class="t-heading" style="margin-top:var(--sp-2);">iPhone &amp; iPad Native</h3>
+            <p class="t-caption">SwiftUI + WKWebView + WKContentRuleList + FaceID Vault</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="t-caption mono">28 MB</span>
+            <button type="button" class="btn btn-primary">App Store</button>
+          </div>
+        </article>
+
+        <article class="card dl-card">
+          <div>
+            <span class="pill pill-success">Android 10+</span>
+            <h3 class="t-heading" style="margin-top:var(--sp-2);">Play Store &amp; Direct APK OTA</h3>
+            <p class="t-caption">Jetpack Compose + AndroidX WebKit + Ký số SHA-256</p>
+            <p class="t-caption mono" style="word-break:break-all; margin-top:4px;">SHA-256: 9f4c...b81e</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="t-caption mono">31 MB</span>
+            <button type="button" class="btn btn-primary">Tải APK OTA</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. Zero-Knowledge E2EE Pairing & Devices -->
+    <section class="sync-grid" aria-label="Đồng bộ E2EE và thiết bị">
+      <div class="card" style="padding:var(--sp-5); display:flex; flex-direction:column; gap:var(--sp-4);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+          <div>
+            <h2 class="t-title">2. Chuỗi Đồng bộ Zero-Knowledge (24 Từ &amp; QR)</h2>
+            <p class="t-caption">Khoá chủ dẫn xuất qua Argon2id · API Key KHÔNG gửi lên relay</p>
+          </div>
+          <button type="button" class="btn btn-soft" id="btn-toggle-words">Hiện 24 từ khôi phục</button>
+        </div>
+
+        <div class="word-grid" id="word-grid" data-hidden="true" aria-label="Cụm từ khôi phục mẫu">
+          <div class="word-chip">1. velox</div><div class="word-chip">2. river</div>
+          <div class="word-chip">3. quantum</div><div class="word-chip">4. shield</div>
+          <div class="word-chip">5. ember</div><div class="word-chip">6. cedar</div>
+          <div class="word-chip">7. north</div><div class="word-chip">8. prism</div>
+          <div class="word-chip">9. falcon</div><div class="word-chip">10. orbit</div>
+          <div class="word-chip">11. summit</div><div class="word-chip">12. anchor</div>
+        </div>
+
+        <div style="display:flex; gap:var(--sp-4); align-items:center; flex-wrap:wrap;">
+          <div class="qr-box" aria-label="Mã QR ghép đôi thiết bị">
+            <svg width="132" height="132" viewBox="0 0 24 24" fill="#111827" aria-hidden="true">
+              <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9-2h2v2h-2v-2zm3 0h4v2h-4v-2zm-3 3h2v4h-2v-4zm3 2h2v2h-2v-2zm2-2h2v4h-2v-4z"/>
+            </svg>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:var(--sp-2); flex:1; min-width:200px;">
+            <span class="pill pill-warning mono" id="qr-timer">Mã QR tạm hiệu lực: 174 giây</span>
+            <p class="t-body">Mở Velox trên iPhone hoặc Android → Quét mã QR này để đồng bộ Spaces, Bookmarks và Shield Rules trong &lt; 10 giây.</p>
+            <button type="button" class="btn" id="btn-refresh-qr">Sinh mã QR phiên mới</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:var(--sp-5); display:flex; flex-direction:column; gap:var(--sp-3);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="t-title">3. Thiết bị Trong Chuỗi &amp; Handoff</h2>
+          <span class="pill pill-success" id="handoff-toast">4 thiết bị trực tuyến</span>
+        </div>
+
+        <div class="device-item">
+          <div>
+            <div class="t-label">MacBook Pro M3 (Thiết bị này)</div>
+            <div class="t-caption">macOS · Vừa đồng bộ CRDT</div>
+          </div>
+          <span class="pill pill-accent">Hiện tại</span>
+        </div>
+
+        <div class="device-item">
+          <div>
+            <div class="t-label">PC Văn phòng (Windows 11)</div>
+            <div class="t-caption">Hoạt động 2 phút trước</div>
+          </div>
+          <div style="display:flex; gap:var(--sp-1);">
+            <button type="button" class="btn btn-soft" data-handoff="PC Windows 11">Gửi Tab + AI</button>
+            <button type="button" class="btn btn-danger" data-revoke="PC Windows 11">Ngắt</button>
+          </div>
+        </div>
+
+        <div class="device-item">
+          <div>
+            <div class="t-label">iPhone 16 Pro (iOS 18 Native)</div>
+            <div class="t-caption">Hoạt động 5 phút trước</div>
+          </div>
+          <div style="display:flex; gap:var(--sp-1);">
+            <button type="button" class="btn btn-soft" data-handoff="iPhone 16 Pro">Gửi Tab + AI</button>
+            <button type="button" class="btn btn-danger" data-revoke="iPhone 16 Pro">Ngắt</button>
+          </div>
+        </div>
+
+        <div class="device-item">
+          <div>
+            <div class="t-label">Samsung Galaxy S25 (Android 15)</div>
+            <div class="t-caption">Hoạt động 14 phút trước</div>
+          </div>
+          <div style="display:flex; gap:var(--sp-1);">
+            <button type="button" class="btn btn-soft" data-handoff="Galaxy S25">Gửi Tab + AI</button>
+            <button type="button" class="btn btn-danger" data-revoke="Galaxy S25">Ngắt</button>
+          </div>
+        </div>
+
+        <div id="revoke-confirm" style="display:none;" class="state-box state-box-error">
+          <span class="t-label" id="revoke-title">Xác nhận ngắt thiết bị?</span>
+          <p class="t-caption" style="color:inherit;">Thiết bị bị ngắt sẽ mất quyền giải mã gói đồng bộ mới và không còn nhận Handoff cho tới khi quét QR ghép đôi lại.</p>
+          <div style="display:flex; gap:var(--sp-2);">
+            <button type="button" class="btn btn-danger" id="btn-confirm-revoke">Ngắt thiết bị vĩnh viễn</button>
+            <button type="button" class="btn" id="btn-cancel-revoke">Huỷ</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Loading Skeleton State -->
+  <div id="eco-loading" style="display:none; flex-direction:column; gap:var(--sp-4);">
+    <div class="skeleton" style="height:180px;"></div>
+    <div class="sync-grid">
+      <div class="skeleton" style="height:300px;"></div>
+      <div class="skeleton" style="height:300px;"></div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div id="eco-empty" style="display:none;">
+    <div class="state-box">
+      <h2 class="t-heading">Thiết bị này chưa tham gia chuỗi đồng bộ nào</h2>
+      <p class="t-body">Tạo cụm 24 từ mới trên máy này hoặc quét mã QR từ máy khác để đồng bộ Spaces và Dấu trang.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Khởi tạo Chuỗi Đồng bộ E2EE</button>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div id="eco-error" style="display:none;">
+    <div class="state-box state-box-error">
+      <h2 class="t-heading">Mã ghép đôi đã hết hạn (SYNC_PAIRING_EXPIRED)</h2>
+      <p class="t-body" style="color:inherit;">Mã QR ghép đôi chỉ có hiệu lực tối đa 180 giây để bảo vệ khoá phiên tạm của bạn.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Tạo mã QR mới</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var wordGrid = document.getElementById('word-grid');
+      var btnWords = document.getElementById('btn-toggle-words');
+      btnWords.addEventListener('click', function () {
+        var hidden = wordGrid.getAttribute('data-hidden') === 'true';
+        wordGrid.setAttribute('data-hidden', String(!hidden));
+        btnWords.textContent = hidden ? 'Ẩn 24 từ khôi phục' : 'Hiện 24 từ khôi phục';
+      });
+
+      var secondsLeft = 174;
+      var qrTimer = document.getElementById('qr-timer');
+      document.getElementById('btn-refresh-qr').addEventListener('click', function () {
+        secondsLeft = 180;
+        qrTimer.textContent = 'Mã QR tạm hiệu lực: 180 giây';
+      });
+      setInterval(function () {
+        if (secondsLeft > 1) {
+          secondsLeft -= 1;
+          qrTimer.textContent = 'Mã QR tạm hiệu lực: ' + secondsLeft + ' giây';
+        }
+      }, 1000);
+
+      var toast = document.getElementById('handoff-toast');
+      document.querySelectorAll('[data-handoff]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          toast.textContent = 'Đã gửi Tab + Chat AI tới ' + btn.getAttribute('data-handoff');
+        });
+      });
+
+      var revokeBox = document.getElementById('revoke-confirm');
+      var revokeTitle = document.getElementById('revoke-title');
+      var targetRow = null;
+      document.querySelectorAll('[data-revoke]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          targetRow = btn.closest('.device-item');
+          revokeTitle.textContent = 'Ngắt thiết bị "' + btn.getAttribute('data-revoke') + '"?';
+          revokeBox.style.display = 'flex';
+        });
+      });
+      document.getElementById('btn-cancel-revoke').addEventListener('click', function () {
+        revokeBox.style.display = 'none';
+        targetRow = null;
+      });
+      document.getElementById('btn-confirm-revoke').addEventListener('click', function () {
+        if (targetRow) targetRow.remove();
+        revokeBox.style.display = 'none';
+        toast.textContent = 'Đã thu hồi khoá thiết bị và xoay vòng khoá phiên.';
+      });
+
+      function syncEcoState(state) {
+        document.getElementById('eco-ready').style.display = state.dataState === 'ready' ? 'flex' : 'none';
+        document.getElementById('eco-loading').style.display = state.dataState === 'loading' ? 'flex' : 'none';
+        document.getElementById('eco-empty').style.display = state.dataState === 'empty' ? 'block' : 'none';
+        document.getElementById('eco-error').style.display = state.dataState === 'error' ? 'block' : 'none';
+      }
+
+      window.addEventListener('velox:statechange', function (ev) { syncEcoState(ev.detail); });
+      syncEcoState(VeloxProto.getState());
+    })();
+  </script>
+</body>
+</html>

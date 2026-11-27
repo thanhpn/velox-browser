@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 9l7 14 7-14h-3.5L16 17.5 12.5 9H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Velox Browser — Thiết kế Mobile Native (iOS SwiftUI &amp; Android Compose)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <script src="./shared/runtime.js"></script>
+  <style>
+    body {
+      padding: var(--sp-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      min-height: 100vh;
+    }
+
+    .top-bar {
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-lg);
+      padding: var(--sp-3) var(--sp-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+    }
+
+    .screen-pills {
+      display: flex;
+      gap: var(--sp-1);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .screen-pills button {
+      min-height: 44px;
+      padding: 0 var(--sp-3);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-3);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .screen-pills button[aria-pressed="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-on);
+    }
+
+    .os-toggle-mobile {
+      display: none;
+      gap: var(--sp-2);
+    }
+
+    .devices-stage {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(320px, 390px));
+      justify-content: center;
+      gap: var(--sp-6);
+      align-items: start;
+    }
+
+    .device-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+      align-items: center;
+    }
+
+    .phone-chassis {
+      width: 100%;
+      max-width: 372px;
+      min-height: 700px;
+      background-color: var(--surface-1);
+      border: 6px solid var(--text-primary);
+      border-radius: 36px;
+      box-shadow: var(--elev-3);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .status-bar {
+      padding: var(--sp-2) var(--sp-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--surface-1);
+      font-size: var(--fs-caption);
+      font-weight: 700;
+    }
+
+    .dynamic-island {
+      width: 92px;
+      height: 22px;
+      border-radius: var(--r-full);
+      background-color: var(--text-primary);
+    }
+    .android-cam {
+      width: 12px;
+      height: 12px;
+      border-radius: var(--r-full);
+      background-color: var(--text-primary);
+    }
+
+    .phone-viewport {
+      flex: 1;
+      background-color: var(--surface-0);
+      padding: var(--sp-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+      overflow-y: auto;
+    }
+
+    .phone-card {
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-md);
+      padding: var(--sp-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+
+    .thumb-bar {
+      background-color: var(--surface-1);
+      border-top: 1px solid var(--border-subtle);
+      padding: var(--sp-2) var(--sp-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+
+    .thumb-omnibox {
+      min-height: 44px;
+      border-radius: var(--r-md);
+      background-color: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      padding: 0 var(--sp-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+    }
+
+    .thumb-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--sp-1);
+    }
+    .thumb-btn {
+      min-height: 44px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .thumb-btn.primary {
+      background-color: var(--accent);
+      color: var(--accent-on);
+    }
+
+    .home-indicator {
+      width: 112px;
+      height: 4px;
+      border-radius: var(--r-full);
+      background-color: var(--border-strong);
+      margin: 2px auto 0;
+    }
+
+    .tab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-2);
+    }
+    .mini-tab {
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-md);
+      padding: var(--sp-2);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-1);
+    }
+    .mini-tab.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .phish-banner {
+      padding: var(--sp-4);
+      border-radius: var(--r-md);
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-fg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    @media (max-width: 820px) {
+      body { padding: var(--sp-2); }
+      .os-toggle-mobile { display: flex; }
+      .devices-stage {
+        grid-template-columns: 1fr;
+      }
+      .device-column[data-hidden-mobile="true"] { display: none; }
+      .phone-chassis { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div>
+      <h1 class="t-title">Mobile Native: iOS 18 (SwiftUI) &amp; Android 15 (Compose)</h1>
+      <p class="t-caption">Vùng chạm tối thiểu 44×44 pt/dp · Thanh đáy 1 ngón cái · Vỏ bọc lõi Rust dùng chung qua UniFFI</p>
+    </div>
+
+    <div class="os-toggle-mobile" role="group" aria-label="Chọn máy hiển thị trên màn hình nhỏ">
+      <button type="button" class="btn btn-primary" data-mobile-focus="ios">iOS Native</button>
+      <button type="button" class="btn" data-mobile-focus="android">Android Native</button>
+    </div>
+
+    <div class="screen-pills no-scrollbar" role="tablist" aria-label="6 màn hình Mobile Native">
+      <button type="button" data-screen="browse" aria-pressed="true">1. Duyệt 1 Ngón Cái</button>
+      <button type="button" data-screen="aisheet" aria-pressed="false">2. AI Sheet &amp; Nghe Đọc</button>
+      <button type="button" data-screen="tabs" aria-pressed="false">3. Smart Tab Grid</button>
+      <button type="button" data-screen="voice" aria-pressed="false">4. Tìm Ngữ Nghĩa &amp; Voice</button>
+      <button type="button" data-screen="vault" aria-pressed="false">5. Ví BYOK &amp; On-Device</button>
+      <button type="button" data-screen="shield" aria-pressed="false">6. Khiên Chống Lừa Đảo</button>
+    </div>
+  </header>
+
+  <main class="devices-stage">
+    <!-- iOS 18 SwiftUI Frame -->
+    <section class="device-column" id="col-ios" data-hidden-mobile="false" aria-label="Thiết kế iOS 18 Native">
+      <div style="display:flex; align-items:center; gap:var(--sp-2);">
+        <span class="pill pill-accent">iOS 18 · Swift 6 + SwiftUI</span>
+        <span class="t-caption">WKWebView + WKContentRuleList</span>
+      </div>
+
+      <div class="phone-chassis">
+        <div class="status-bar">
+          <span>09:41</span>
+          <div class="dynamic-island" aria-hidden="true"></div>
+          <span>5G · 94%</span>
+        </div>
+        <div class="phone-viewport" id="ios-viewport"></div>
+        <footer class="thumb-bar">
+          <div class="thumb-omnibox">
+            <span class="pill pill-success">Chặn 14</span>
+            <span class="t-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">docs.swift.org/concurrency</span>
+            <span class="pill">CT #1</span>
+          </div>
+          <div class="thumb-actions">
+            <button type="button" class="thumb-btn" data-jump-screen="browse"><span>Trang</span></button>
+            <button type="button" class="thumb-btn" data-jump-screen="tabs"><span>Tab (4)</span></button>
+            <button type="button" class="thumb-btn primary" data-jump-screen="aisheet"><span>AI Sheet</span></button>
+            <button type="button" class="thumb-btn" data-jump-screen="vault"><span>BYOK</span></button>
+          </div>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Android 15 Jetpack Compose Frame -->
+    <section class="device-column" id="col-android" data-hidden-mobile="true" aria-label="Thiết kế Android 15 Native">
+      <div style="display:flex; align-items:center; gap:var(--sp-2);">
+        <span class="pill pill-accent">Android 15 · Kotlin + Compose</span>
+        <span class="t-caption">WebKit + ProfileStore + APK OTA</span>
+      </div>
+
+      <div class="phone-chassis">
+        <div class="status-bar">
+          <span>09:41</span>
+          <div class="android-cam" aria-hidden="true"></div>
+          <span>Wi-Fi · 91%</span>
+        </div>
+        <div class="phone-viewport" id="android-viewport"></div>
+        <footer class="thumb-bar">
+          <div class="thumb-omnibox">
+            <span class="pill pill-success">ABPVN</span>
+            <span class="t-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">developer.android.com/compose</span>
+            <span class="pill">Profile 2</span>
+          </div>
+          <div class="thumb-actions">
+            <button type="button" class="thumb-btn" data-jump-screen="browse"><span>Trang</span></button>
+            <button type="button" class="thumb-btn" data-jump-screen="tabs"><span>Tab (4)</span></button>
+            <button type="button" class="thumb-btn primary" data-jump-screen="aisheet"><span>AI + Mic</span></button>
+            <button type="button" class="thumb-btn" data-jump-screen="vault"><span>Ví Key</span></button>
+          </div>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var activeScreen = 'browse';
+
+      function renderLoading() {
+        return '<div class="skeleton" style="height:40px;"></div>' +
+               '<div class="skeleton" style="height:150px;"></div>' +
+               '<div class="skeleton" style="height:110px;"></div>' +
+               '<div class="skeleton" style="height:96px;"></div>';
+      }
+
+      function renderEmpty() {
+        return '<div class="state-box">' +
+          '<span class="t-heading">Chưa có tab nào trong Space này</span>' +
+          '<p class="t-body">Chạm thanh địa chỉ ở đáy màn hình để tìm kiếm, mở trang mới hoặc hỏi AI bằng giọng nói.</p>' +
+          '<button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:\'ready\'})">Khôi phục phiên vừa đóng</button>' +
+          '</div>';
+      }
+
+      function renderError() {
+        return '<div class="state-box state-box-error">' +
+          '<span class="t-heading">Không kết nối được mô hình (AI_RATE_LIMITED)</span>' +
+          '<p class="t-body" style="color:inherit;">API đám mây đang tạm giới hạn lượt gọi. Chuyển sang mô hình ngoại tuyến ngay trên máy?</p>' +
+          '<div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:\'ready\'})">Dùng On-Device AI ($0)</button>' +
+            '<button type="button" class="btn" onclick="VeloxProto.setState({dataState:\'ready\'})">Thử lại</button>' +
+          '</div></div>';
+      }
+
+      function buildScreenMarkup(os, screen, personaMeta) {
+        if (screen === 'browse') {
+          var storeNote = os === 'ios'
+            ? 'WKContentWorld.defaultClient cô lập tuyệt đối'
+            : 'AndroidX WebKit + JNI Rust Adblock (<0.3ms)';
+          return '<div class="phone-card">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+              '<span class="pill pill-accent">' + personaMeta.short + '</span>' +
+              '<span class="t-caption">' + storeNote + '</span>' +
+            '</div>' +
+            '<h2 class="t-heading">Dịch Song Ngữ &amp; Đọc Tập Trung</h2>' +
+            '<p class="t-body">Structured concurrency ensures child tasks never outlive their parent scope.</p>' +
+            '<div style="padding:var(--sp-2); border-left:3px solid var(--accent); background:var(--accent-soft); border-radius:0 6px 6px 0;">' +
+              '<span class="t-body"><strong>Tiếng Việt:</strong> Đồng bộ có cấu trúc đảm bảo tác vụ con không sống sót vượt quá phạm vi tác vụ cha.</span>' +
+            '</div>' +
+            '<div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-soft" style="min-height:44px;">Tóm tắt 3 ý</button>' +
+              '<button type="button" class="btn" style="min-height:44px;">Nghe đọc</button>' +
+            '</div></div>' +
+            '<div class="phone-card">' +
+              '<span class="t-label">Handoff từ MacBook Pro</span>' +
+              '<p class="t-caption">Tiếp tục phiên đọc + 4 tin nhắn Copilot đang mở trên Desktop qua E2EE.</p>' +
+            '</div>';
+        }
+        if (screen === 'aisheet') {
+          var ttsLabel = os === 'ios' ? 'AVSpeech + Lock Screen Live Activity' : 'Android TTS + Notification Controls';
+          return '<div class="phone-card">' +
+            '<span class="pill pill-accent">Bottom Sheet AI (55% chiều cao)</span>' +
+            '<h2 class="t-heading">Tóm tắt Trang &amp; Nghe Rảnh Tay</h2>' +
+            '<p class="t-body">• Giảm 95% RAM khi đóng băng tab nền.<br>• Chặn 14 trình theo dõi ở tầng mạng.<br>• Đọc tiếp bài viết khi khoá màn hình.</p>' +
+            '<div style="padding:var(--sp-3); border-radius:var(--r-sm); background:var(--surface-2); display:flex; justify-content:space-between; align-items:center;">' +
+              '<div><div class="t-label">Commute Audio</div><div class="t-caption">' + ttsLabel + '</div></div>' +
+              '<button type="button" class="btn btn-primary" style="min-height:44px;">Phát 1.25x</button>' +
+            '</div>' +
+          '</div>';
+        }
+        if (screen === 'tabs') {
+          var containerApi = os === 'ios' ? 'WKWebsiteDataStore(UUID)' : 'WebKit ProfileStore';
+          return '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<span class="t-label">Không gian: ' + personaMeta.space + '</span>' +
+            '<span class="pill">' + containerApi + '</span>' +
+          '</div>' +
+          '<div class="tab-grid">' +
+            '<div class="mini-tab active"><span class="pill pill-accent">Container #1</span><span class="t-label">Docs Kiến trúc</span><span class="t-caption">Đang mở</span></div>' +
+            '<div class="mini-tab"><span class="pill">Container #2</span><span class="t-label">Shopee Admin #2</span><span class="t-caption">Cookie tách biệt</span></div>' +
+            '<div class="mini-tab"><span class="pill">Zzz -140 MB</span><span class="t-label">Báo cáo Q3 PDF</span><span class="t-caption">Đã lưu tóm tắt</span></div>' +
+            '<div class="mini-tab"><span class="pill pill-success">Handoff</span><span class="t-label">PR #482 PC</span><span class="t-caption">Từ MacBook Pro</span></div>' +
+          '</div>';
+        }
+        if (screen === 'voice') {
+          return '<div class="phone-card">' +
+            '<span class="pill pill-accent">Semantic History + Voice AI</span>' +
+            '<h2 class="t-heading">Tìm Lại Trang Nhờ Mô Tả</h2>' +
+            '<div style="padding:var(--sp-3); border-radius:var(--r-sm); background:var(--surface-2);">' +
+              '<span class="t-body">“bài hướng dẫn tối ưu SQLite tuần trước”</span>' +
+            '</div>' +
+            '<div class="phone-card" style="background:var(--surface-3);">' +
+              '<span class="t-label">SQLite WAL + FTS5 Tuning Guide</span>' +
+              '<span class="t-caption">Độ khớp ngữ nghĩa 0.91 · Đọc 6 ngày trước (18ms)</span>' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary" style="min-height:44px;">Giữ để nói câu hỏi mới</button>' +
+          '</div>';
+        }
+        if (screen === 'vault') {
+          var hw = os === 'ios' ? 'Secure Enclave + FaceID · Apple MLX On-Device' : 'Android StrongBox Keystore · Gemma Nano + Direct OTA';
+          return '<div class="phone-card">' +
+            '<span class="pill pill-success">Mã hoá phần cứng 100%</span>' +
+            '<h2 class="t-heading">Ví Khoá BYOK &amp; On-Device AI</h2>' +
+            '<p class="t-caption">' + hw + '</p>' +
+            '<div class="phone-card" style="background:var(--surface-3);">' +
+              '<div style="display:flex; justify-content:space-between;"><span class="t-label">On-Device Offline</span><span class="pill pill-success">$0.00</span></div>' +
+              '<span class="t-caption">Tóm tắt &amp; phân loại khi mất mạng</span>' +
+            '</div>' +
+            '<div class="phone-card" style="background:var(--surface-3);">' +
+              '<div style="display:flex; justify-content:space-between;"><span class="t-label">Gemini &amp; Claude BYOK</span><span class="mono t-caption">$0.04 hôm nay</span></div>' +
+              '<span class="t-caption">Yêu cầu sinh trắc học để xem khoá</span>' +
+            '</div>' +
+          '</div>';
+        }
+        return '<div class="phish-banner">' +
+          '<span class="t-heading">Cảnh báo Giả mạo Ngân hàng (Anti-Phishing)</span>' +
+          '<p class="t-body" style="color:inherit;">Tên miền <strong>vcb-xacthuc-nhanh.xyz</strong> có dấu hiệu mạo danh ngân hàng và yêu cầu nhập mã OTP bất thường.</p>' +
+          '<button type="button" class="btn btn-primary" style="min-height:44px;">Thoát về trang an toàn</button>' +
+          '<button type="button" class="btn" style="min-height:44px;">Tôi hiểu rủi ro, xem chi tiết</button>' +
+        '</div>';
+      }
+
+      function renderAll() {
+        var state = VeloxProto.getState();
+        var personaMeta = VeloxProto.PERSONAS[state.persona];
+        var iosEl = document.getElementById('ios-viewport');
+        var andEl = document.getElementById('android-viewport');
+
+        if (state.dataState === 'loading') {
+          iosEl.innerHTML = renderLoading();
+          andEl.innerHTML = renderLoading();
+          return;
+        }
+        if (state.dataState === 'empty') {
+          iosEl.innerHTML = renderEmpty();
+          andEl.innerHTML = renderEmpty();
+          return;
+        }
+        if (state.dataState === 'error') {
+          iosEl.innerHTML = renderError();
+          andEl.innerHTML = renderError();
+          return;
+        }
+        iosEl.innerHTML = buildScreenMarkup('ios', activeScreen, personaMeta);
+        andEl.innerHTML = buildScreenMarkup('android', activeScreen, personaMeta);
+      }
+
+      function setScreen(sc) {
+        activeScreen = sc;
+        document.querySelectorAll('[data-screen]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-screen') === sc));
+        });
+        renderAll();
+      }
+
+      document.querySelectorAll('[data-screen]').forEach(function (btn) {
+        btn.addEventListener('click', function () { setScreen(btn.getAttribute('data-screen')); });
+      });
+
+      document.addEventListener('click', function (ev) {
+        var jump = ev.target.closest('[data-jump-screen]');
+        if (jump) setScreen(jump.getAttribute('data-jump-screen'));
+      });
+
+      document.querySelectorAll('[data-mobile-focus]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-mobile-focus');
+          document.getElementById('col-ios').setAttribute('data-hidden-mobile', String(target !== 'ios'));
+          document.getElementById('col-android').setAttribute('data-hidden-mobile', String(target !== 'android'));
+          document.querySelectorAll('[data-mobile-focus]').forEach(function (b) {
+            b.className = b === btn ? 'btn btn-primary' : 'btn';
+          });
+        });
+      });
+
+      window.addEventListener('velox:statechange', renderAll);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

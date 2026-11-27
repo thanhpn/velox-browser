@@ -1,0 +1,45 @@
+# velox-browser — Bối cảnh Workspace & Quy tắc Dự án
+
+**Velox Browser** là dự án trình duyệt thế hệ mới lấy AI làm gốc (AI-as-Core), hỗ trợ BYOK + Local/On-Device AI, đồng bộ Zero-Knowledge E2EE trên 4 nhóm nền tảng: **macOS**, **Windows/Linux PC**, **Native iOS (Swift 6 + SwiftUI)** và **Native Android (Kotlin + Jetpack Compose)**. Repo này nằm độc lập trong workspace chung (cùng họ thương hiệu Velox với `../velox-web/` nhưng độc lập hoàn toàn về mã nguồn và vòng đời).
+
+- **Tổng quan workspace cha**: xem `../ARCHITECTURE.md` khi mở thư mục gốc; chỉ thao tác `git` bên trong chính thư mục `velox-browser/`.
+- **Quy tắc giao diện, tự review và tối ưu**: tuân thủ `~/.claude/CLAUDE.md` (trỏ tới `../.claude/GLOBAL_RULES.md`).
+
+## Bản đồ Tài liệu Đặc tả (`docs/`)
+
+| Tài liệu | Nội dung |
+|---|---|
+| `docs/01-PRODUCT-ARCHITECTURE-SPEC.md` | Tầm nhìn, kiến trúc Shared Rust Core (`velox-core`) + Native OS Shells (Mac/PC/iOS/Android), 5 Persona, so sánh đối thủ, lộ trình 8 Milestone |
+| `docs/02-FUNCTIONAL-REQUIREMENTS.md` | 80 yêu cầu chức năng (`FR-001`..`FR-080`) chia 11 phân hệ + bảng Test Case Checklist (`TC-001`..`TC-080`) |
+| `docs/03-NON-FUNCTIONAL-REQUIREMENTS.md` | 36 yêu cầu phi chức năng (`NFR-001`..`NFR-036`): hiệu năng, pin, hộp cát, mã hoá phần cứng, trợ năng, store policy |
+| `docs/04-DATA-MODEL-SYNC-SPEC.md` | Kiến trúc FFI Rust (`N-API` / `UniFFI`), SQLite WAL + FTS5 + Vector DDL chuẩn chạy thật, giao thức đồng bộ E2EE CRDT |
+| `docs/05-UI-UX-DESIGN-SYSTEM.md` | Hệ thống Design Tokens (Sáng/Tối/Theo hệ thống), thang chữ 6 bậc, bản đồ màn hình Desktop & Mobile Native, 3 trạng thái dữ liệu |
+| `docs/06-AI-BYOK-AGENT-PROTOCOL.md` | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, tường lửa PII/Secret Redactor, Compact AXTree & Agent Safety Gate |
+
+## Bản đồ Prototype Thiết kế (`prototypes/`)
+
+| File | Mục đích |
+|---|---|
+| `prototypes/index.html` | Hub điều phối trung tâm + Inspector thực nghiệm (Theme 3 trạng thái, 5 Persona, Cỡ chữ 100–125%, 4 Trạng thái dữ liệu) |
+| `prototypes/desktop-browser.html` | Thiết kế Desktop thích ứng macOS & Windows 11 PC (Tab dọc/ngang/Zen, Split-View, Omnibox, Lens, AI Copilot & Safety Gate) |
+| `prototypes/mobile-native.html` | Thiết kế Mobile Native iOS 18 (SwiftUI) & Android 15 (Jetpack Compose) với 6 màn hình tối ưu ngón cái |
+| `prototypes/byok-ai-studio.html` | Quản lý khoá BYOK, Router 4 vai trò, Live PII Redactor, biểu đồ ngân sách đơn sắc, Persona Studio |
+| `prototypes/ecosystem-sync.html` | Cổng tải 5 đích cài đặt (Mac/Win/Linux/iOS/Android APK OTA + SHA-256) & ghép đôi E2EE 24 từ / QR |
+
+---
+
+## Quy tắc hành vi coding chung (nhúng từ `../.claude/CODING_GUIDELINES.md` — áp dụng MỌI task)
+
+> Nguồn canonical: `../.claude/CODING_GUIDELINES.md` — sửa nội dung dưới đây thì đồng bộ lại cả 2 nơi.
+
+**Tradeoff:** Các quy tắc này thiên về thận trọng hơn tốc độ. Với việc nhỏ/tầm thường, dùng phán đoán hợp lý.
+
+**1. Suy nghĩ trước khi code** — Đừng giả định, đừng giấu sự mơ hồ, nêu rõ trade-off. Nêu rõ giả định của bạn, nếu không chắc thì hỏi. Nếu có nhiều cách hiểu, trình bày cả — đừng tự chọn 1 cách âm thầm. Nếu có cách đơn giản hơn, nói ra. Nếu có gì không rõ, dừng lại, gọi tên đúng chỗ mơ hồ, hỏi.
+
+**2. Đơn giản trước tiên** — Code tối thiểu để giải quyết đúng vấn đề, không có gì mang tính suy đoán. Không thêm tính năng ngoài những gì đã yêu cầu, không tạo abstraction cho code dùng 1 lần, không thêm "linh hoạt/cấu hình" nếu không ai yêu cầu, không viết error handling cho tình huống không thể xảy ra. Nếu viết 200 dòng mà có thể rút còn 50 — viết lại. Tự hỏi: "1 senior engineer có thấy cái này overcomplicated không?"
+
+**3. Thay đổi có phẫu thuật** — Chỉ đụng đúng chỗ cần, chỉ dọn phần mình gây ra. Đừng "cải thiện" code/comment/format lân cận không liên quan, đừng refactor thứ không hỏng, giữ đúng style hiện có. Chỉ xoá import/biến/hàm mà CHÍNH thay đổi của bạn làm thừa ra — dead code có sẵn từ trước thì nêu ra, đừng tự xoá. Phép thử: mỗi dòng thay đổi phải truy ngược được tới yêu cầu của người dùng.
+
+**4. Thực thi hướng-mục-tiêu** — Định nghĩa tiêu chí thành công, lặp tới khi verify được. "Thêm validation" → viết test cho input không hợp lệ rồi làm pass; "Sửa bug" → viết test tái hiện bug rồi làm pass; "Refactor X" → đảm bảo test pass cả trước/sau. Task nhiều bước thì nêu ngắn gọn kế hoạch kèm cách verify từng bước.
+
+**5. Pull đầu phiên, Commit + Push khi hoàn thành việc** — Đầu mỗi phiên: tự quyết định có cần `git pull` không (vd: khả năng remote đã đổi từ máy khác); nếu pull mà conflict thì tự resolve theo nguyên tắc phẫu thuật (mục 3), phức tạp/không rõ ý đồ thì dừng lại hỏi. Mỗi khi 1 task/milestone/fix đã verify xong thì tự commit ngay, không cần hỏi lại (standing permission người dùng đã cho 2026-08-14, áp dụng mọi repo, kể cả sub-agent có Bash). Chỉ `git add` đúng tên file thuộc việc vừa xong — TUYỆT ĐỐI không `git add -A`/`git add .`; chạy `git status` trước để không gom nhầm việc dở dang không liên quan. Message ngắn gọn, nêu "tại sao". Cập nhật 2026-08-15: commit xong thì `git push` luôn, không cần hỏi trước mỗi lần nữa (standing permission); nếu bị reject thì pull/resolve rồi push lại, không `--force` trừ khi được yêu cầu rõ.
