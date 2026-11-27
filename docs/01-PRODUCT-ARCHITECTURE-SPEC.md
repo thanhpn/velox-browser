@@ -126,6 +126,7 @@ flowchart TB
 | **M6** | **Native Android App (`Kotlin` + `Compose`)** | `AndroidX WebKit` + `ProfileStore`, JNI Adblock, Bottom Omnibox, Biometric Keystore, Custom Tabs trình duyệt mặc định & Direct APK OTA ký số SHA-256. |
 | **M7** | **Đồng bộ Zero-Knowledge E2EE & Handoff** | Ghép đôi 24 từ / QR trong `180 giây`, CRDT Sync Spaces/Bookmarks/History, Handoff phiên đọc + hội thoại AI tức thì giữa PC ↔ Mac ↔ iOS ↔ Android. |
 | **M8** | **Kiểm thử Toàn diện & Phát hành V1** | Hoàn thành 100% Test Case Checklist (`TC-001`..`TC-080`), kiểm định bảo mật/hiệu năng/WCAG AA, phát hành `.dmg`, `.exe`, `.AppImage`, App Store, Play Store & APK. |
+| **M9** | **Frontier AI Labs & Hệ sinh thái MCP** | Triển khai `Velox Morph` (sandboxed), `ChronoGit` (`BLAKE3 CAS` + Myers Diff + Session DAG), `Cortex Ambient RAG`, `Shadow Swarm`, `GhostRoom E2EE`, `AirHud` cắt mạng và cổng `velox-mcp` + Thin Extension Bridge (`FR-081`..`FR-095`). |
 
 ### 5.2. Phạm vi Ngoài Mục tiêu V1 (Out of Scope)
 Để giữ tiến độ gọn và tránh phình phạm vi ở giai đoạn V1, các hạng mục sau **chưa thực hiện trong V1** (đưa sang V2):

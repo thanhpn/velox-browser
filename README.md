@@ -25,12 +25,13 @@ velox-browser/
 | STT | Tài liệu | Phạm vi bao phủ |
 |---|---|---|
 | 01 | [01-PRODUCT-ARCHITECTURE-SPEC.md](docs/01-PRODUCT-ARCHITECTURE-SPEC.md) | Bài toán thị trường, kiến trúc 4 HĐH, giải pháp vượt rào Apple/Google, 5 Persona, so sánh đối thủ, lộ trình 8 Milestone & Out of Scope |
-| 02 | [02-FUNCTIONAL-REQUIREMENTS.md](docs/02-FUNCTIONAL-REQUIREMENTS.md) | 80 yêu cầu chức năng (`FR-001` → `FR-080`) chia 11 phân hệ + Bảng Test Case Checklist (`TC-001` → `TC-080`) ánh xạ 1:1 |
+| 02 | [02-FUNCTIONAL-REQUIREMENTS.md](docs/02-FUNCTIONAL-REQUIREMENTS.md) | 95 yêu cầu chức năng (`FR-001` → `FR-095`) chia 12 phân hệ + Bảng Test Case Checklist (`TC-001` → `TC-095`) ánh xạ 1:1 |
 | 03 | [03-NON-FUNCTIONAL-REQUIREMENTS.md](docs/03-NON-FUNCTIONAL-REQUIREMENTS.md) | 36 yêu cầu phi chức năng (`NFR-001` → `NFR-036`): độ trễ, bộ nhớ, pin di động, bảo mật phần cứng, WCAG AA, Store compliance |
 | 04 | [04-DATA-MODEL-SYNC-SPEC.md](docs/04-DATA-MODEL-SYNC-SPEC.md) | FFI Rust Core, SQLite WAL + FTS5 + Vector DDL hoàn chỉnh, chỉ mục tường minh, cập nhật nguyên tử, đồng bộ CRDT E2EE |
 | 05 | [05-UI-UX-DESIGN-SYSTEM.md](docs/05-UI-UX-DESIGN-SYSTEM.md) | Hệ thống Design Tokens (3 trạng thái nền, 5 màu nhấn Persona), thang chữ 6 bậc, đặc tả màn hình Desktop & Mobile Native |
 | 06 | [06-AI-BYOK-AGENT-PROTOCOL.md](docs/06-AI-BYOK-AGENT-PROTOCOL.md) | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, PII/Secret Redactor, `WebMCP`, `Differential AXTree` & Safety Gate |
 | 07 | [07-UI-UX-AI-OPTIMIZATION-RESEARCH.md](docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md) | Nghiên cứu chuyên sâu & đặc tả tối ưu UI (Spatial Budget >= 88%), UX (Ambient & Browse for Me) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
+| 08 | [08-FRONTIER-LABS-SPEC.md](docs/08-FRONTIER-LABS-SPEC.md) | Đặc tả khả thi & kiến trúc 6+1 tính năng đột phá: Velox Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom E2EE, AirHud & `velox-mcp` |
 
 ---
 
@@ -48,3 +49,4 @@ Sau đó mở trình duyệt tới:
 - `http://localhost:8765/prototypes/mobile-native.html` — Bản Mobile Native (iOS 18 SwiftUI & Android 15 Jetpack Compose, 6 màn hình 1 ngón cái).
 - `http://localhost:8765/prototypes/byok-ai-studio.html` — Trung tâm Khoá BYOK, Router 4 vai trò, Live PII Redactor, Ngân sách & Persona Studio.
 - `http://localhost:8765/prototypes/ecosystem-sync.html` — Trang tải 5 nền tảng (kèm SHA-256 APK OTA) & Ghép đôi đồng bộ E2EE 24 từ / QR.
+- `http://localhost:8765/prototypes/frontier-labs.html` — Phòng thử nghiệm tương tác 6+1 tính năng đột phá (Morph, ChronoGit, Shadow Swarm, Cortex & GhostRoom, AirHud & Local MCP).

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 9l7 14 7-14h-3.5L16 17.5 12.5 9H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Velox Browser — Frontier Labs (6+1 Tính năng Đột phá Thế hệ Mới)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <script src="./shared/runtime.js"></script>
+  <style>
+    body {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .lab-nav {
+      display: flex;
+      gap: var(--sp-2);
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .lab-nav button {
+      min-height: 40px;
+      padding: 0 var(--sp-3);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-1);
+      color: var(--text-secondary);
+      font-size: var(--fs-label);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .lab-nav button[aria-selected="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-on);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-4);
+    }
+
+    .panel {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+    }
+
+    .lab-section { display: none; flex-direction: column; gap: var(--sp-4); }
+    .lab-section[data-active="true"] { display: flex; }
+
+    /* Morph Bar Chart */
+    .morph-bars {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+    .morph-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 78px;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+    .morph-track {
+      height: 16px;
+      background-color: var(--surface-2);
+      border-radius: var(--r-xs);
+      overflow: hidden;
+    }
+    .morph-fill {
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: var(--r-xs);
+    }
+
+    /* ChronoGit Myers Diff */
+    .diff-line {
+      padding: 4px var(--sp-2);
+      border-radius: var(--r-xs);
+      font-family: var(--font-mono);
+      font-size: var(--fs-caption);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .diff-del {
+      background-color: var(--danger-bg);
+      color: var(--danger-fg);
+    }
+    .diff-add {
+      background-color: var(--success-bg);
+      color: var(--success-fg);
+    }
+
+    /* Shadow Swarm CCTV Grid */
+    .swarm-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--sp-3);
+    }
+    .cctv-card {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+
+    /* Whisper Pill & Ghost Cursors */
+    .whisper-pill {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background-color: var(--surface-2);
+      border: 1px solid var(--accent-border);
+      box-shadow: var(--elev-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+
+    .ghost-quote {
+      padding: var(--sp-2) var(--sp-3);
+      border-left: 3px solid var(--accent);
+      background-color: var(--accent-soft);
+      border-radius: 0 var(--r-xs) var(--r-xs) 0;
+    }
+
+    .row-item {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 820px) {
+      body { padding: var(--sp-3); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .morph-row { grid-template-columns: 96px 1fr 68px; }
+    }
+  </style>
+</head>
+<body>
+  <header style="display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-3); flex-wrap:wrap;">
+    <div>
+      <span class="pill pill-accent">Milestone M9 · Spec 08 + FR-081..FR-095</span>
+      <h1 class="t-display" style="margin-top:var(--sp-1);">Velox Frontier Labs (6+1 Tính năng Đột phá)</h1>
+      <p class="t-body prose-measure" style="color:var(--text-secondary);">
+        Các tính năng thế hệ mới kiến trúc thực chiến trên <code>velox-core</code> Rust + Chromium Shell, không tự viết lại Blink/WebKit.
+      </p>
+    </div>
+    <span class="pill pill-success">100% Có Phương án Kỹ thuật Thực thi</span>
+  </header>
+
+  <nav class="lab-nav no-scrollbar" role="tablist" aria-label="Phân khu Frontier Labs">
+    <button type="button" data-lab="morph" aria-selected="true">1. Velox Morph (Live DOM)</button>
+    <button type="button" data-lab="chrono" aria-selected="false">2. ChronoGit &amp; Branching</button>
+    <button type="button" data-lab="swarm" aria-selected="false">3. Shadow Swarm (CCTV)</button>
+    <button type="button" data-lab="cortex" aria-selected="false">4. Ambient RAG &amp; GhostRoom</button>
+    <button type="button" data-lab="airmcp" aria-selected="false">5. AirHud &amp; Local MCP</button>
+  </nav>
+
+  <!-- Ready Content -->
+  <div id="labs-ready">
+    <!-- 1. Velox Morph -->
+    <section class="lab-section" id="lab-morph" data-active="true" aria-label="Live DOM Compiler">
+      <div class="card panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+          <div>
+            <h2 class="t-title">Velox Morph — Live DOM Compiler &amp; Personal Mashup</h2>
+            <p class="t-caption">Chạy trong hộp cát <code>velox-morph://sandbox</code> (opaque origin) · Self-healing khi web đổi layout</p>
+          </div>
+          <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btn-toggle-morph">Đang xem: Micro-App Đã Biên Dịch</button>
+            <button type="button" class="btn btn-soft" id="btn-morph-filter">Lọc: Chỉ gói có API</button>
+          </div>
+        </div>
+
+        <div id="morph-compiled" class="card" style="padding:var(--sp-4); background:var(--surface-3); display:flex; flex-direction:column; gap:var(--sp-3);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+            <span class="pill pill-success">Sandbox Isolation: 0 quyền đọc cookie gốc</span>
+            <span class="t-caption mono">schema_hash: 8f2a9c · Tự áp dụng: BẬT</span>
+          </div>
+          <h3 class="t-heading">So sánh chi phí Lưu trữ &amp; Băng thông theo $/GB (Biên dịch từ 3 tab)</h3>
+          <div class="morph-bars" id="morph-bars"></div>
+        </div>
+
+        <div id="morph-raw" class="card" style="padding:var(--sp-4); background:var(--surface-3); display:none; flex-direction:column; gap:var(--sp-2);">
+          <span class="pill pill-warning">Trang web gốc chưa biên dịch</span>
+          <p class="t-body">Gồm 14 banner quảng cáo, bảng giá 4 cột chia nhỏ theo tháng/năm gây rối mắt và không có bộ lọc API hay tính giá quy đổi $/GB.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ChronoGit -->
+    <section class="lab-section" id="lab-chrono" data-active="false" aria-label="ChronoGit Time Travel và Session Branching">
+      <div class="grid-2">
+        <div class="card panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+            <h2 class="t-title">Time-Travel &amp; Myers Diff</h2>
+            <span class="pill pill-success mono">BLAKE3 CAS · 6.4 KB</span>
+          </div>
+          <div style="display:flex; gap:var(--sp-1); flex-wrap:wrap;">
+            <button type="button" class="btn" data-commit="c1">28/09 (v1)</button>
+            <button type="button" class="btn" data-commit="c2">02/11 (v2)</button>
+            <button type="button" class="btn btn-primary" data-commit="c3">28/11 (Diff hôm nay)</button>
+          </div>
+          <div id="chrono-diff-view" style="display:flex; flex-direction:column; gap:var(--sp-1);">
+            <div class="diff-line diff-del">- Gói Pro API: 19 USD/tháng · Không giới hạn tốc độ</div>
+            <div class="diff-line diff-add">+ Gói Pro API: 24 USD/tháng · Giới hạn 60 req/phút (đổi ngầm 02/11)</div>
+            <div class="diff-line">  Hỗ trợ xuất JSON: Có · Lưu trữ 90 ngày</div>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+            <h2 class="t-title">Session Branching (DAG)</h2>
+            <span class="pill pill-accent mono" id="branch-status">Nhánh: main (6 tab)</span>
+          </div>
+          <p class="t-caption">Rẽ nhánh thử nghiệm cụm tab mới theo mô hình Copy-on-Write, xong có thể Gộp hoặc Huỷ sạch không rác phiên chính.</p>
+          <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btn-branch-create">Tạo nhánh (branch)</button>
+            <button type="button" class="btn btn-soft" id="btn-branch-merge" disabled>Gộp (merge)</button>
+            <button type="button" class="btn btn-danger" id="btn-branch-discard" disabled>Huỷ nhánh (discard)</button>
+          </div>
+          <div class="row-item" id="branch-log">
+            <span class="t-label">Đang ở nhánh gốc <code>main</code></span>
+            <span class="t-caption">0 bản ghi nháp dư thừa</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Shadow Swarm -->
+    <section class="lab-section" id="lab-swarm" data-active="false" aria-label="Parallel Shadow Viewports">
+      <div class="card panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+          <div>
+            <h2 class="t-title">Shadow Swarm — Hộp Cát Phân Thân (CCTV PiP Dock)</h2>
+            <p class="t-caption">Cookie Jar chỉ đọc · Tắt media · Set-of-Mark AXTree · Dừng giao người dùng khi gặp CAPTCHA</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-run-swarm">Chạy lại 4 phân thân so sánh</button>
+        </div>
+
+        <div class="swarm-grid">
+          <div class="cctv-card">
+            <div style="display:flex; justify-content:space-between;"><span class="t-label">Shadow #1 · Sàn A</span><span class="pill pill-success">Hoàn tất</span></div>
+            <span class="t-caption mono">Set-of-Mark [#12] · 380ms</span>
+            <p class="t-body">Giá + ship HN: <strong>1,420,000 ₫</strong> · 1★: 2 đánh giá giao chậm.</p>
+          </div>
+          <div class="cctv-card">
+            <div style="display:flex; justify-content:space-between;"><span class="t-label">Shadow #2 · Sàn B</span><span class="pill pill-success">Hoàn tất</span></div>
+            <span class="t-caption mono">WebMCP tool · 210ms</span>
+            <p class="t-body">Giá + ship HN: <strong>1,390,000 ₫</strong> · 1★: 0 đánh giá.</p>
+          </div>
+          <div class="cctv-card">
+            <div style="display:flex; justify-content:space-between;"><span class="t-label">Shadow #3 · Sàn C</span><span class="pill pill-success">Hoàn tất</span></div>
+            <span class="t-caption mono">Set-of-Mark [#8] · 440ms</span>
+            <p class="t-body">Giá + ship HN: <strong>1,485,000 ₫</strong> · Hết hàng màu đen.</p>
+          </div>
+          <div class="cctv-card" style="border-color:var(--warning-border); background:var(--warning-bg); color:var(--warning-fg);">
+            <div style="display:flex; justify-content:space-between;"><span class="t-label">Shadow #4 · Sàn D</span><span class="pill pill-warning">Tạm dừng</span></div>
+            <p class="t-body" style="color:inherit;">Trang yêu cầu xác thực người thật (CAPTCHA). Hệ thống không tự vượt — nhấp để bạn tự xác nhận hoặc bỏ qua.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Cortex Ambient RAG & GhostRoom -->
+    <section class="lab-section" id="lab-cortex" data-active="false" aria-label="Ambient Local RAG và GhostRoom">
+      <div class="grid-2">
+        <div class="card panel">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 class="t-title">Cortex — Ambient Local RAG</h2>
+            <span class="pill pill-accent mono">Int8 256-dim · 6ms</span>
+          </div>
+          <p class="t-body">Đang đọc: <em>"Tại sao cơ sở dữ liệu Vector riêng luôn nhanh hơn SQLite..."</em></p>
+          <div class="whisper-pill">
+            <div>
+              <div class="t-label">Ambient Whisper (cosine 0.89)</div>
+              <div class="t-caption">4 tháng trước bạn đọc bài phản biện trên Hacker News chứng minh SQLite + Int8 đủ nhanh dưới 100k vector.</div>
+            </div>
+            <button type="button" class="btn btn-soft" id="btn-open-whisper">Đối chiếu</button>
+          </div>
+          <div id="whisper-compare" class="card" style="display:none; padding:var(--sp-3); background:var(--surface-3);">
+            <span class="t-caption">Trích từ bài đọc cũ (14/07): "Với tập dưới 100,000 trang, lượng tử Int8 256-dim tiêu tốn ~25.6 MB RAM và cho p95 dưới 8ms mà không cần chạy thêm server."</span>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+            <h2 class="t-title">GhostRoom — Invite-Only E2EE</h2>
+            <span class="pill pill-success">Yjs CRDT + WebRTC P2P</span>
+          </div>
+          <p class="t-caption mono">Link mời: velox.link/join#room=8a9c&amp;k=[E2EE_KEY_LOCAL]</p>
+          <div class="ghost-quote">
+            <span class="t-caption">Neo chuẩn TextQuoteSelector (bám chính xác từ 375px → 4K)</span>
+            <p class="t-body">“...chỉ gửi phần AXTree thay đổi giúp giảm 85% chi phí...”</p>
+            <span class="pill pill-accent" id="ghost-note-badge">Minh: Cần đo thêm p95 trên Android</span>
+          </div>
+          <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+            <input type="text" id="ghost-note-input" placeholder="Thêm sticky note bám vào đoạn này..." style="flex:1; min-width:140px; min-height:36px; padding:0 var(--sp-2); border-radius:var(--r-sm); border:1px solid var(--border-strong); background:var(--surface-3);" />
+            <button type="button" class="btn btn-primary" id="btn-add-ghost-note">Dán Note</button>
+            <button type="button" class="btn btn-soft" id="btn-ptt">Giữ Space nói chuyện</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. AirHud & Local MCP -->
+    <section class="lab-section" id="lab-airmcp" data-active="false" aria-label="AirHud và Cổng Local MCP">
+      <div class="grid-2">
+        <div class="card panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+            <h2 class="t-title">AirHud — Không Chạm Cục bộ</h2>
+            <span class="pill pill-success">Network-Isolated (0 byte Internet)</span>
+          </div>
+          <p class="t-caption">MediaPipe Hands WASM + Silero VAD + whisper.cpp cục bộ · Tự ngủ camera sau 5 phút không dùng.</p>
+          <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-primary" id="btn-toggle-airhud" aria-pressed="false">Bật Lean-Back Mode</button>
+            <span class="t-caption" id="airhud-status">Camera đang tắt hoàn toàn</span>
+          </div>
+          <div class="row-item"><span class="t-label">Chụm &amp; kéo / Phẩy trái / Xoè dừng / 2 ngón Mic</span><span class="t-caption">4 cử chỉ tin cậy</span></div>
+        </div>
+
+        <div class="card panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+            <h2 class="t-title">Local MCP Server (velox-mcp)</h2>
+            <span class="pill pill-accent mono">~/.velox/mcp.sock</span>
+          </div>
+          <div class="row-item">
+            <div><div class="t-label">Antigravity IDE / Claude Code</div><div class="t-caption">Quyền: Space Kỹ thuật · Không thấy Space Tài chính</div></div>
+            <button type="button" class="btn btn-danger" data-revoke-mcp="Antigravity">Thu hồi</button>
+          </div>
+          <div class="row-item">
+            <div><div class="t-label">Thin Chrome Companion Extension</div><div class="t-caption">Đẩy bài đọc về Cortex RAG &amp; ChronoGit qua Native Messaging</div></div>
+            <span class="pill pill-success">Đã nối</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Loading / Empty / Error states -->
+  <div id="labs-loading" style="display:none; flex-direction:column; gap:var(--sp-3);">
+    <div class="skeleton" style="height:260px;"></div>
+    <div class="skeleton" style="height:140px;"></div>
+  </div>
+  <div id="labs-empty" style="display:none;">
+    <div class="state-box">
+      <h2 class="t-heading">Chưa kích hoạt mô-đun Frontier Labs nào</h2>
+      <p class="t-body">Bật từng mô-đun thử nghiệm (Velox Morph, ChronoGit, Shadow Swarm hoặc MCP) theo nhu cầu công việc của bạn.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Khám phá các mô-đun</button>
+    </div>
+  </div>
+  <div id="labs-error" style="display:none;">
+    <div class="state-box state-box-error">
+      <h2 class="t-heading">Không kết nối được Local MCP Socket (MCP_AUTH_REVOKED)</h2>
+      <p class="t-body" style="color:inherit;">Token kết nối từ ứng dụng ngoài đã bị thu hồi hoặc dịch vụ nền chưa khởi chạy.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Cấp lại Token MCP</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Lab section switcher
+      document.querySelectorAll('.lab-nav button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-lab');
+          document.querySelectorAll('.lab-nav button').forEach(function (b) {
+            b.setAttribute('aria-selected', String(b === btn));
+          });
+          document.querySelectorAll('.lab-section').forEach(function (sec) {
+            sec.setAttribute('data-active', String(sec.id === 'lab-' + target));
+          });
+        });
+      });
+
+      // 1. Morph Compiler toggle & filter
+      var morphData = [
+        { name: 'CloudBox R2', perGb: 0.015, api: true, pct: 25 },
+        { name: 'FastStore S3', perGb: 0.023, api: true, pct: 38 },
+        { name: 'BudgetDrive', perGb: 0.011, api: false, pct: 18 },
+        { name: 'MegaCloud Enterprise', perGb: 0.048, api: true, pct: 82 }
+      ];
+      var apiOnly = false;
+      function renderMorphBars() {
+        var box = document.getElementById('morph-bars');
+        var list = morphData.filter(function (x) { return !apiOnly || x.api; }).sort(function (a, b) { return a.perGb - b.perGb; });
+        box.innerHTML = list.map(function (item) {
+          return '<div class="morph-row">' +
+            '<span class="t-label">' + item.name + (item.api ? ' · API' : '') + '</span>' +
+            '<div class="morph-track"><div class="morph-fill" style="width:' + item.pct + '%;"></div></div>' +
+            '<span class="t-caption mono">$' + item.perGb.toFixed(3) + '/GB</span>' +
+          '</div>';
+        }).join('');
+      }
+      renderMorphBars();
+      document.getElementById('btn-morph-filter').addEventListener('click', function () {
+        apiOnly = !apiOnly;
+        this.textContent = apiOnly ? 'Đang lọc: Chỉ gói có API' : 'Lọc: Chỉ gói có API';
+        renderMorphBars();
+      });
+      var showCompiled = true;
+      document.getElementById('btn-toggle-morph').addEventListener('click', function () {
+        showCompiled = !showCompiled;
+        document.getElementById('morph-compiled').style.display = showCompiled ? 'flex' : 'none';
+        document.getElementById('morph-raw').style.display = showCompiled ? 'none' : 'flex';
+        this.textContent = showCompiled ? 'Đang xem: Micro-App Đã Biên Dịch' : 'Đang xem: Trang Gốc';
+      });
+
+      // 2. ChronoGit & Branching
+      var diffSamples = {
+        c1: '<div class="diff-line">  [28/09] Gói Pro API: 19 USD/tháng · Không giới hạn tốc độ</div>',
+        c2: '<div class="diff-line diff-del">- Gói Pro API: 19 USD/tháng</div><div class="diff-line diff-add">+ Gói Pro API: 24 USD/tháng (tăng 26%)</div>',
+        c3: '<div class="diff-line diff-del">- Gói Pro API: 19 USD/tháng · Không giới hạn tốc độ</div><div class="diff-line diff-add">+ Gói Pro API: 24 USD/tháng · Giới hạn 60 req/phút (đổi ngầm 02/11)</div>'
+      };
+      document.querySelectorAll('[data-commit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-commit]').forEach(function (b) { b.className = b === btn ? 'btn btn-primary' : 'btn'; });
+          document.getElementById('chrono-diff-view').innerHTML = diffSamples[btn.getAttribute('data-commit')];
+        });
+      });
+
+      var btnBranch = document.getElementById('btn-branch-create');
+      var btnMerge = document.getElementById('btn-branch-merge');
+      var btnDiscard = document.getElementById('btn-branch-discard');
+      var branchStatus = document.getElementById('branch-status');
+      var branchLog = document.getElementById('branch-log');
+
+      btnBranch.addEventListener('click', function () {
+        branchStatus.textContent = 'Nhánh: exp/benchmark (6+4 tab)';
+        btnMerge.disabled = false;
+        btnDiscard.disabled = false;
+        branchLog.innerHTML = '<span class="t-label">Đang thử nghiệm trên nhánh <code>exp/benchmark</code></span><span class="pill pill-accent">Active</span>';
+      });
+      btnMerge.addEventListener('click', function () {
+        branchStatus.textContent = 'Nhánh: main (8 tab đã gộp)';
+        btnMerge.disabled = true;
+        btnDiscard.disabled = true;
+        branchLog.innerHTML = '<span class="t-label">Đã gộp 2 tab kết quả vào <code>main</code></span><span class="pill pill-success">Merged</span>';
+      });
+      btnDiscard.addEventListener('click', function () {
+        branchStatus.textContent = 'Nhánh: main (6 tab)';
+        btnMerge.disabled = true;
+        btnDiscard.disabled = true;
+        branchLog.innerHTML = '<span class="t-label">Đã huỷ sạch nhánh nháp — giữ nguyên 6 tab gốc</span><span class="pill">Discarded</span>';
+      });
+
+      // 4. Whisper & GhostRoom
+      document.getElementById('btn-open-whisper').addEventListener('click', function () {
+        var el = document.getElementById('whisper-compare');
+        el.style.display = el.style.display === 'none' ? 'block' : 'none';
+      });
+      document.getElementById('btn-add-ghost-note').addEventListener('click', function () {
+        var val = document.getElementById('ghost-note-input').value.trim();
+        if (!val) return;
+        document.getElementById('ghost-note-badge').textContent = 'Bạn: ' + val;
+        document.getElementById('ghost-note-input').value = '';
+      });
+      document.getElementById('btn-ptt').addEventListener('click', function () {
+        this.textContent = this.textContent.indexOf('Đang') !== -1 ? 'Giữ Space nói chuyện' : 'Đang truyền thoại P2P...';
+      });
+
+      // 5. AirHud & MCP
+      document.getElementById('btn-toggle-airhud').addEventListener('click', function () {
+        var on = this.getAttribute('aria-pressed') === 'true';
+        this.setAttribute('aria-pressed', String(!on));
+        this.textContent = !on ? 'Tắt Lean-Back Mode' : 'Bật Lean-Back Mode';
+        document.getElementById('airhud-status').textContent = !on ? 'MediaPipe 30 FPS + Silero VAD đang lắng nghe cục bộ' : 'Camera đang tắt hoàn toàn';
+      });
+      document.querySelectorAll('[data-revoke-mcp]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var row = btn.closest('.row-item');
+          btn.disabled = true;
+          btn.textContent = 'Đã thu hồi';
+          row.querySelector('.t-caption').textContent = 'Đã ghi revoked_at vào mcp_client_grants';
+        });
+      });
+
+      function syncLabs(state) {
+        document.getElementById('labs-ready').style.display = state.dataState === 'ready' ? 'block' : 'none';
+        document.getElementById('labs-loading').style.display = state.dataState === 'loading' ? 'flex' : 'none';
+        document.getElementById('labs-empty').style.display = state.dataState === 'empty' ? 'block' : 'none';
+        document.getElementById('labs-error').style.display = state.dataState === 'error' ? 'block' : 'none';
+      }
+      window.addEventListener('velox:statechange', function (ev) { syncLabs(ev.detail); });
+      syncLabs(VeloxProto.getState());
+    })();
+  </script>
+</body>
+</html>

@@ -10,12 +10,13 @@
 | Tài liệu | Nội dung |
 |---|---|
 | `docs/01-PRODUCT-ARCHITECTURE-SPEC.md` | Tầm nhìn, kiến trúc Shared Rust Core (`velox-core`) + Native OS Shells (Mac/PC/iOS/Android), 5 Persona, so sánh đối thủ, lộ trình 8 Milestone |
-| `docs/02-FUNCTIONAL-REQUIREMENTS.md` | 80 yêu cầu chức năng (`FR-001`..`FR-080`) chia 11 phân hệ + bảng Test Case Checklist (`TC-001`..`TC-080`) |
+| `docs/02-FUNCTIONAL-REQUIREMENTS.md` | 95 yêu cầu chức năng (`FR-001`..`FR-095`) chia 12 phân hệ + bảng Test Case Checklist (`TC-001`..`TC-095`) |
 | `docs/03-NON-FUNCTIONAL-REQUIREMENTS.md` | 36 yêu cầu phi chức năng (`NFR-001`..`NFR-036`): hiệu năng, pin, hộp cát, mã hoá phần cứng, trợ năng, store policy |
 | `docs/04-DATA-MODEL-SYNC-SPEC.md` | Kiến trúc FFI Rust (`N-API` / `UniFFI`), SQLite WAL + FTS5 + Vector DDL chuẩn chạy thật, giao thức đồng bộ E2EE CRDT |
 | `docs/05-UI-UX-DESIGN-SYSTEM.md` | Hệ thống Design Tokens (Sáng/Tối/Theo hệ thống), thang chữ 6 bậc, bản đồ màn hình Desktop & Mobile Native, 3 trạng thái dữ liệu |
 | `docs/06-AI-BYOK-AGENT-PROTOCOL.md` | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, PII/Secret Redactor, `WebMCP`, `Differential AXTree` & Safety Gate |
 | `docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md` | Nghiên cứu tối ưu UI (Spatial Budget >= 88%, 3-Snap Sheet), UX (Browse for Me, Inline Lens) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
+| `docs/08-FRONTIER-LABS-SPEC.md` | Kiến trúc 6+1 tính năng đột phá: Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom, AirHud & `velox-mcp` |
 
 ## Bản đồ Prototype Thiết kế (`prototypes/`)
 
@@ -26,6 +27,7 @@
 | `prototypes/mobile-native.html` | Thiết kế Mobile Native iOS 18 (SwiftUI) & Android 15 (Jetpack Compose) với 6 màn hình tối ưu ngón cái |
 | `prototypes/byok-ai-studio.html` | Quản lý khoá BYOK, Router 4 vai trò, Live PII Redactor, biểu đồ ngân sách đơn sắc, Persona Studio |
 | `prototypes/ecosystem-sync.html` | Cổng tải 5 đích cài đặt (Mac/Win/Linux/iOS/Android APK OTA + SHA-256) & ghép đôi E2EE 24 từ / QR |
+| `prototypes/frontier-labs.html` | Phòng thử nghiệm 6+1 tính năng đột phá (Morph, ChronoGit, Shadow Swarm, Cortex & GhostRoom, AirHud & Local MCP) |
 
 ---
 

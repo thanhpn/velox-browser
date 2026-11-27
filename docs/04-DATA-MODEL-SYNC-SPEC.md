@@ -246,6 +246,68 @@ CREATE TABLE IF NOT EXISTS sync_crdt_oplog (
 CREATE INDEX IF NOT EXISTS idx_sync_pending_hlc
     ON sync_crdt_oplog (acked_by_relay, hlc_ts ASC)
     WHERE acked_by_relay = 0;
+
+-- 12. Bản vá giao diện AI chạy trong hộp cát (Velox Morph)
+CREATE TABLE IF NOT EXISTS morph_recipes (
+    id TEXT PRIMARY KEY,
+    domain TEXT NOT NULL,
+    url_pattern TEXT NOT NULL,
+    title TEXT NOT NULL,
+    extractor_spec_json TEXT NOT NULL,
+    sandbox_bundle_code TEXT NOT NULL,
+    schema_hash TEXT NOT NULL,
+    is_auto_apply INTEGER NOT NULL DEFAULT 1 CHECK (is_auto_apply IN (0, 1)),
+    updated_at INTEGER NOT NULL
+);
+
+-- Đỡ cho truy vấn: Tự động tìm và áp dụng Morph Recipe ngay khi người dùng mở lại domain
+CREATE INDEX IF NOT EXISTS idx_morph_domain_auto
+    ON morph_recipes (domain, is_auto_apply, updated_at DESC);
+
+-- 13. Ảnh chụp Lịch sử ChronoGit (Content-Addressable Storage BLAKE3)
+CREATE TABLE IF NOT EXISTS chrono_snapshots (
+    id TEXT PRIMARY KEY,
+    page_id TEXT NOT NULL REFERENCES history_pages(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    snapshot_kind TEXT NOT NULL CHECK (snapshot_kind IN ('text_cas', 'dom_cas')),
+    content_blake3 TEXT NOT NULL,
+    compressed_blob BLOB NOT NULL,
+    byte_size INTEGER NOT NULL,
+    captured_at INTEGER NOT NULL
+);
+
+-- Đỡ cho truy vấn: Lấy lịch sử các phiên bản theo thời gian của một URL và khử trùng lặp BLAKE3
+CREATE INDEX IF NOT EXISTS idx_chrono_url_time
+    ON chrono_snapshots (url, captured_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chrono_blake3
+    ON chrono_snapshots (content_blake3);
+
+-- 14. Nhánh Phiên Làm việc (Session Branching DAG)
+CREATE TABLE IF NOT EXISTS session_branches (
+    id TEXT PRIMARY KEY,
+    space_id TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+    parent_branch_id TEXT REFERENCES session_branches(id) ON DELETE SET NULL,
+    branch_name TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'merged', 'discarded')),
+    tabs_manifest_json TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+-- Đỡ cho truy vấn: Liệt kê các nhánh đang hoạt động theo Space để chuyển nhánh tức thì
+CREATE INDEX IF NOT EXISTS idx_branches_space_status
+    ON session_branches (space_id, status, updated_at DESC);
+
+-- 15. Cấp quyền cho Client kết nối Cổng Local MCP (velox-mcp)
+CREATE TABLE IF NOT EXISTS mcp_client_grants (
+    client_id TEXT PRIMARY KEY,
+    client_name TEXT NOT NULL,
+    allowed_spaces_json TEXT NOT NULL DEFAULT '[]',
+    allow_shadow_swarm INTEGER NOT NULL DEFAULT 0 CHECK (allow_shadow_swarm IN (0, 1)),
+    token_keychain_ref TEXT NOT NULL,
+    last_called_at INTEGER,
+    revoked_at INTEGER
+);
 ```
 
 ### Quy tắc Cập nhật Nguyên tử (Chống Đọc-Sửa-Ghi Mất Dữ Liệu)

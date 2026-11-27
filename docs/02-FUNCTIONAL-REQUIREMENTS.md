@@ -1,6 +1,6 @@
 # 02. Đặc tả Yêu cầu Chức năng (Functional Requirements) — Velox Browser
 
-Tài liệu định nghĩa đầy đủ **80 yêu cầu chức năng (`FR-001` → `FR-080`)** phân thành **11 phân hệ** cho cả 4 nền tảng (**Desktop Mac/PC/Linux**, **iOS**, **Android**) cùng **Bảng Test Case Checklist (`TC-001` → `TC-080`)** ánh xạ 1:1.
+Tài liệu định nghĩa đầy đủ **95 yêu cầu chức năng (`FR-001` → `FR-095`)** phân thành **12 phân hệ** cho cả 4 nền tảng (**Desktop Mac/PC/Linux**, **iOS**, **Android**) cùng **Bảng Test Case Checklist (`TC-001` → `TC-095`)** ánh xạ 1:1.
 
 > **Quy ước mức ưu tiên:** **P0** (Bắt buộc có ở bản phát hành V1), **P1** (Khác biệt chiến lược đưa vào ngay sau lõi P0 của V1), **P2** (Mở rộng nâng cao cuối V1 hoặc V2).
 
@@ -163,7 +163,29 @@ Tài liệu định nghĩa đầy đủ **80 yêu cầu chức năng (`FR-001` �
 
 ---
 
-## Bảng Test Case Checklist (Ánh xạ 1:1 cho `FR-001` → `FR-080`)
+## Phân hệ 12: Các Tính năng Đột phá Thế hệ Mới — Frontier Labs (`FR-081` → `FR-095`)
+
+| Mã FR | Tên chức năng | Nền tảng | Mô tả chi tiết & Ngưỡng đo | Ưu tiên | Tiêu chí nghiệm thu |
+|---|---|---|---| :---: | :--- |
+| **FR-081** | Live DOM Compiler Trong Hộp cát Cô lập (*Velox Morph*) | All | Trích xuất cấu trúc JSON sạch từ `AXTree` (không lấy `<script>` gốc) và biên dịch thành Preact micro-app chạy trong `velox-morph://sandbox` (`opaque origin`) không chạm tới cookie trang gốc. | P1 | Biên dịch bảng giá thành biểu đồ so sánh `$/GB` và bộ lọc chỉ mất `<= 2500ms`; `document.cookie` trong sandbox luôn rỗng. |
+| **FR-082** | Lưu & Tự Sửa Công thức Giao diện (*Self-Healing Morph*) | All | Lưu bản vá vào `morph_recipes` kèm `schema_hash`; tự động áp dụng khi mở lại domain và tự sửa selector 1 lần qua AI nếu layout trang web thay đổi làm lệch `schema_hash`. | P2 | Đổi cấu trúc cột bảng trên trang mock khiến `schema_hash` lệch → tự sửa và dựng lại micro-app thành công. |
+| **FR-083** | Ghép Đa Tab Thành Một Bảng Điều khiển (*Personal Mashup*) | Desktop | Cho phép chọn `2–5` tab đang mở để bóc tách thực thể đồng bộ và ghép thành một màn hình điều khiển thống nhất chạy trong hộp cát. | P2 | Chọn 3 tab cloud provider tạo thành 1 bảng điều khiển so sánh cấu hình/giá tại chỗ. |
+| **FR-084** | Chụp Ảnh Lịch sử Chống Trùng Lặp (`ChronoGit BLAKE3 CAS`) | All | Tự động chụp bản `text_cas` nén Zstd (`4–12 KB`) khi đọc `>= 15 giây`; tính mã băm `BLAKE3` để khử trùng lặp `0 byte` nếu trang không đổi; hỗ trợ `dom_cas` cho trang đánh dấu `Watch`. | P1 | Truy cập lại trang không đổi nội dung 5 lần không tăng dung lượng blob mới trong `chrono_snapshots`. |
+| **FR-085** | So sánh Thay đổi Trang Theo Thời gian (*Myers Diff*) | All | Chạy thuật toán Myers Diff trong `velox-core` giữa 2 `chrono_snapshots` bất kỳ của cùng URL, tô màu trực quan từng dòng giá bán hoặc điều khoản vừa thêm/xoá. | P1 | Sửa 2 dòng trong điều khoản mock → mở Diff hiển thị chính xác 2 dòng thêm/xoá trong `<= 40ms`. |
+| **FR-086** | Rẽ Nhánh & Gộp Phiên Nghiên cứu (*Session Branching DAG*) | Desktop / Mobile | Hỗ trợ `branch` (nhân bản Copy-on-Write cụm tab hiện tại thành nhánh thử nghiệm), `checkout`, `merge` (chỉ gộp tab chọn lọc) và `discard` sạch sẽ trên `session_branches`. | P1 | Tạo nhánh con, mở thêm 4 tab, bấm `discard` trả lại nguyên vẹn danh sách tab nhánh chính không rác. |
+| **FR-087** | Chủ động Đối chiếu Lịch sử Ngầm (*Cortex Ambient Whisper*) | All | Khi đọc trang mới `>= 8 giây`, so khớp vector `Int8 256-dim` trong `<= 8ms`; chỉ hiện tối đa `1` Ambient Whisper Pill nhẹ ở góc nếu `cosine >= 0.82` dẫn chiếu bài cũ liên quan/phản biện. | P1 | Mở trang mới liên quan chặt tới bài đọc cũ (`>= 0.82`) hiện đúng 1 pill đối chiếu; trang không liên quan (`< 0.82`) giữ im lặng 100%. |
+| **FR-088** | Hộp cát Phân thân Song song (*Shadow Swarm CCTV Dock*) | Desktop / Mobile | Mở tối đa `5` phân thân nền trên Desktop (`2` trên Mobile) tắt tải media, gắn nhãn `Set-of-Mark` trên `AXTree`, dùng Read-Only Cookie Jar để đọc/so sánh song song; **tạm dừng chuyển quyền tay cho người dùng nếu gặp CAPTCHA** (tuyệt đối không tự giải/vượt). | P1 | Chạy tìm kiếm trên 4 nguồn song song gom ra 1 bảng kết quả; gặp trang có CAPTCHA tự dừng ở trạng thái `Chờ xác thực người dùng`. |
+| **FR-089** | Phòng Đa Người Chơi Riêng Tư (*Invite-Only GhostRoom*) | All | Tạo phòng cộng tác E2EE theo lời mời (`#room=<id>&k=<key>`, khoá không qua server), đồng bộ con trỏ và Push-to-Talk (`Space`) qua Yjs CRDT + WebRTC P2P; khoá cứng trên tên miền ngân hàng/y tế. | P2 | Hai trình duyệt mở link mời thấy con trỏ và nghe thoại P2P với độ trễ `< 120ms`; mở trên domain ngân hàng bị từ chối. |
+| **FR-090** | Neo Ghi chú Mờ Bám Văn Bản (*Fuzzy TextQuoteSelector*) | All | Sticky Note và highlight trong GhostRoom dùng `exact + prefix + suffix` để bám chặt vào đúng câu chữ dù hai người xem ở màn hình `4K` và `375px` khác độ phân giải. | P1 | Co hẹp cửa sổ từ `1440px` xuống `375px` ghi chú vẫn neo chính xác tại câu văn bản gốc. |
+| **FR-091** | Giao diện Không Chạm Cắt Mạng (*AirHud Gesture & Whisper*) | Desktop / Mobile | Bật chủ động ở Lean-Back Mode: nhận diện `4` cử chỉ tay (MediaPipe Hands WASM/WebGPU) + `Silero VAD` + `whisper.cpp` trong tiến trình **cắt mạng 100% (`0 byte` Internet)**, tự ngủ camera sau `5 phút` bất động. | P2 | Giám sát proxy xác nhận tiến trình AirHud không mở bất kỳ kết nối mạng nào; ngắt camera đúng sau `300 giây` không có cử chỉ. |
+| **FR-092** | Cổng Local MCP Server Bảo mật Theo Space (`velox-mcp`) | Desktop | Mở Unix Socket / Named Pipe chuẩn MCP (`list_tabs`, `read_clean_page`, `diff_snapshots`, `shadow_research`), xác thực token Keychain và giới hạn đúng `allowed_spaces_json` trong `mcp_client_grants`. | P1 | Client MCP được cấp quyền Space A đọc được Tab Space A và bị từ chối khi truy vấn Space B hoặc domain nhạy cảm. |
+| **FR-093** | Cầu Nối Tiện ích Mỏng Cho Trình duyệt Khác (`Companion Bridge`) | Desktop | Cho phép Chrome/Safari Thin Extension đẩy bài đọc qua Native Messaging về `velox-core` để dùng chung kho Cortex Ambient RAG và ChronoGit trước khi chuyển hẳn trình duyệt. | P2 | Bấm lưu bài từ Chrome Extension ghi thành công vào `chrono_snapshots` và `semantic_embeddings` của Velox. |
+| **FR-094** | Đồ thị Tri thức Tự Động (*velox://memory Knowledge Graph*) | All | Tự động gom cụm các trang đã đọc trong `7 / 30` ngày gần nhất thành bản đồ chủ đề cục bộ hoàn toàn ngoại tuyến, bấm nút chủ đề lọc nhanh các bài liên quan. | P2 | Ngắt mạng mở `velox://memory` hiển thị cụm chủ đề từ dữ liệu cục bộ trong `<= 150ms`. |
+| **FR-095** | Thu hồi Quyền MCP & Hạn mức Phân thân Tức thì | Desktop | Cho phép thu hồi client MCP hoặc cắt toàn bộ cụm Shadow Swarm chỉ với 1 cú nhấp / phím `Esc`, ghi dấu `revoked_at` vào `mcp_client_grants`. | P1 | Bấm thu hồi client ngay lập tức từ chối các lệnh MCP tiếp theo với mã lỗi xác thực. |
+
+---
+
+## Bảng Test Case Checklist (Ánh xạ 1:1 cho `FR-001` → `FR-095`)
 
 | Mã TC | FR liên kết | Loại kiểm thử | Đầu vào & Kịch bản kiểm thử | Kết quả kỳ vọng | Trạng thái |
 |---|---|---|---|---|---|
@@ -247,3 +269,18 @@ Tài liệu định nghĩa đầy đủ **80 yêu cầu chức năng (`FR-001` �
 | `TC-078` | `FR-078` | Integration Sync | Thu hồi Thiết bị B từ Thiết bị A rồi để B gửi op mới | Relay từ chối gói tin mới từ B và B không giải mã được key mới | Chưa chạy |
 | `TC-079` | `FR-079` | Unit Parser | Nhập file `bookmarks.html` 500 dòng xuất từ Chrome | Đủ 500 mục và giữ nguyên cây thư mục trong `<= 1000ms` | Chưa chạy |
 | `TC-080` | `FR-080` | Integration Net | Tải file `100 MB`, tạm dừng ở `40%`, khởi động lại app và tiếp tục | Tải tiếp từ `40%` tới `100%` khớp mã SHA-256 gốc | Chưa chạy |
+| `TC-081` | `FR-081` | Security + UI E2E | Chạy Morph compiler tạo biểu đồ `$/GB` và thử đọc `document.cookie` từ sandbox | Biểu đồ dựng trong `<= 2500ms`; `document.cookie` trong sandbox rỗng | Chưa chạy |
+| `TC-082` | `FR-082` | Integration DB | Lưu `morph_recipes` rồi thay đổi cấu trúc bảng mock khiến `schema_hash` lệch | Hệ thống kích hoạt tự sửa 1 lần và cập nhật `schema_hash` mới | Chưa chạy |
+| `TC-083` | `FR-083` | Integration UI | Chọn 3 tab bảng giá khác nhau và bấm tạo Personal Mashup | Hiển thị 1 bảng điều khiển hợp nhất đủ 3 nguồn | Chưa chạy |
+| `TC-084` | `FR-084` | Unit Rust CAS | Chụp `text_cas` cho cùng trang không đổi 5 lần liên tiếp | 5 bản ghi trỏ chung 1 `content_blake3`, không nhân bản blob | Chưa chạy |
+| `TC-085` | `FR-085` | Unit Rust Diff | So sánh 2 snapshot khác nhau 2 dòng giá bằng Myers Diff | Trả về đúng 2 dòng thêm/xoá trong `<= 40ms` | Chưa chạy |
+| `TC-086` | `FR-086` | Integration DB | Tạo `session_branches` con từ 6 tab, mở thêm 4 tab, bấm `discard` | Trở về đúng 6 tab nhánh gốc, nhánh con chuyển `discarded` | Chưa chạy |
+| `TC-087` | `FR-087` | Unit + UI | Mở trang có độ khớp `0.89` với lịch sử cũ vs trang khớp `0.40` | Trang `0.89` hiện 1 Ambient Whisper Pill; trang `0.40` không hiện | Chưa chạy |
+| `TC-088` | `FR-088` | Integration + Safety | Chạy 4 Shadow Swarm trong đó 1 trang mock hiện thử thách CAPTCHA | 3 trang hoàn tất bảng tổng hợp; trang CAPTCHA dừng `Chờ xác thực người dùng` | Chưa chạy |
+| `TC-089` | `FR-089` | Security + P2P | Mở GhostRoom link có `#room=...&k=...` ở 2 client và thử mở trên domain ngân hàng | 2 client đồng bộ con trỏ P2P; domain ngân hàng bị khoá không cho mở | Chưa chạy |
+| `TC-090` | `FR-090` | UI E2E | Tạo Sticky Note qua `TextQuoteSelector` ở `1440px` rồi co cửa sổ về `375px` | Sticky Note vẫn neo đúng đoạn văn bản gốc | Chưa chạy |
+| `TC-091` | `FR-091` | Security Sandbox | Bật AirHud trong 6 phút không có cử chỉ dưới proxy giám sát mạng | `0` request mạng từ tiến trình AirHud; camera tự ngắt sau `300s` | Chưa chạy |
+| `TC-092` | `FR-092` | Integration MCP | Gọi `velox.list_tabs` cho Space được cấp quyền và Space chưa cấp quyền | Trả về tab Space được cấp quyền; từ chối Space khác & domain nhạy cảm | Chưa chạy |
+| `TC-093` | `FR-093` | Integration Bridge | Gửi payload bài đọc từ Thin Companion Extension qua Native Messaging | Ghi thành công vào `chrono_snapshots` và `semantic_embeddings` | Chưa chạy |
+| `TC-094` | `FR-094` | Offline E2E | Ngắt mạng và mở trang `velox://memory` Knowledge Graph | Hiển thị các cụm chủ đề từ dữ liệu cục bộ trong `<= 150ms` | Chưa chạy |
+| `TC-095` | `FR-095` | Security + Integration | Bấm thu hồi client trong `mcp_client_grants` rồi gửi request MCP tiếp theo | Request bị từ chối ngay với mã lỗi xác thực | Chưa chạy |
