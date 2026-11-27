@@ -52,6 +52,11 @@
   --dur-fast: 140ms;
   --dur-base: 200ms;
 
+  /* --- Adaptive shell dimensions ---------------------------------------- */
+  --rail-expanded: 248px;
+  --rail-collapsed: 56px;
+  --copilot-w: 348px;
+
   /* --- Light surfaces (default :root) ------------------------------------ */
   --surface-0: #f4f5f8;
   --surface-1: #ffffff;
@@ -521,6 +526,25 @@ button, input, select, textarea {
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* --- Inline Lens Card, On-Page Target Ring & Sliding Sheet --------------- */
+.inline-result-card {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background-color: var(--surface-2);
+  border: 1px solid var(--accent-border);
+  box-shadow: var(--elev-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.target-ring-active {
+  outline: 2px dashed var(--warning-fg);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--warning-bg);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

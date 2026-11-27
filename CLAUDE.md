@@ -14,7 +14,8 @@
 | `docs/03-NON-FUNCTIONAL-REQUIREMENTS.md` | 36 yêu cầu phi chức năng (`NFR-001`..`NFR-036`): hiệu năng, pin, hộp cát, mã hoá phần cứng, trợ năng, store policy |
 | `docs/04-DATA-MODEL-SYNC-SPEC.md` | Kiến trúc FFI Rust (`N-API` / `UniFFI`), SQLite WAL + FTS5 + Vector DDL chuẩn chạy thật, giao thức đồng bộ E2EE CRDT |
 | `docs/05-UI-UX-DESIGN-SYSTEM.md` | Hệ thống Design Tokens (Sáng/Tối/Theo hệ thống), thang chữ 6 bậc, bản đồ màn hình Desktop & Mobile Native, 3 trạng thái dữ liệu |
-| `docs/06-AI-BYOK-AGENT-PROTOCOL.md` | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, tường lửa PII/Secret Redactor, Compact AXTree & Agent Safety Gate |
+| `docs/06-AI-BYOK-AGENT-PROTOCOL.md` | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, PII/Secret Redactor, `WebMCP`, `Differential AXTree` & Safety Gate |
+| `docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md` | Nghiên cứu tối ưu UI (Spatial Budget >= 88%, 3-Snap Sheet), UX (Browse for Me, Inline Lens) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
 
 ## Bản đồ Prototype Thiết kế (`prototypes/`)
 

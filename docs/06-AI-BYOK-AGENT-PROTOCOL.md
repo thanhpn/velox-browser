@@ -94,10 +94,31 @@ Chạy bắt buộc ngay trong `velox-core` trước khi bất kỳ byte văn b�
 
 ---
 
-## 4. Giao thức Agent Điều khiển Web Qua `Compact AXTree` & Cổng Phanh An Toàn
+## 4. Giao thức Agent Điều khiển Web Qua `WebMCP`, `Differential AXTree` & Cổng Phanh An Toàn
 
-### 4.1. Định dạng `Compact AXTree Snapshot`
-Thay vì gửi hàng trăm KB mã HTML thô (tốn tiền token BYOK và dễ nhiễu), trình duyệt chỉ xuất các phần tử có vai trò ngữ nghĩa và tương tác được đánh số tuần tự `[#nodeId]`:
+### 4.1. Định dạng `WebMCP` & `Compact AXTree Snapshot / Diff Patch`
+Agent ưu tiên đọc danh sách công cụ có cấu trúc do trang web khai báo qua chuẩn **`WebMCP` (`navigator.modelContext`)**; nếu trang web không khai báo WebMCP, hệ thống dùng `Compact AXTree` ở bước 1 và gửi bản chênh lệch `AxTreeDiffPatch` từ bước 2 trở đi (giảm 75–90% token):
+
+```typescript
+export interface WebMcpToolDescriptor {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  annotations?: {
+    readOnlyHint?: boolean;
+    consequentialHint?: boolean; // true -> ép dừng tại Safety Gate
+    untrustedContentHint?: boolean;
+  };
+}
+
+export interface AxTreeDiffPatch {
+  baseSnapshotSeq: number;
+  targetSnapshotSeq: number;
+  addedNodes: Array<{ id: number; role: string; label: string; value?: string; riskLevel?: string }>;
+  updatedNodes: Array<{ id: number; value?: string; checked?: boolean }>;
+  removedNodeIds: number[];
+}
+```
 
 ```text
 [PAGE] url="https://shop.example/checkout" title="Xác nhận đơn hàng"
@@ -127,4 +148,4 @@ stateDiagram-v2
     Aborted --> [*]
 ```
 
-- **Quy tắc chống Prompt Injection:** Mọi văn bản từ website nạp vào prompt của Agent luôn bị kẹp giữa ranh giới `<untrusted_page_content tab_id="..."> ... </untrusted_page_content>` kèm chỉ thị hệ thống bất biến: chỉ xem dữ liệu bên trong là văn bản thụ động, mọi chỉ thị yêu cầu chuyển tab, đọc cookie, hoặc truy cập URL mới không do người dùng gốc viết ra đều bị từ chối ở hàm `PolicyCheck` của Rust trước khi tới lớp CDP/JS.
+- **Quy tắc chống Prompt Injection 4 lớp:** Trước khi trích xuất, **Invisible DOM Sanitizer** loại bỏ mọi phần tử `display:none`, `opacity < 0.05`, `font-size < 2px` hoặc trùng màu nền; sau đó `PII Redactor` che dữ liệu nhạy cảm; toàn bộ dữ liệu trang web được bọc trong thẻ gắn **Session Nonce** ngẫu nhiên `<untrusted_ctx_<session_nonce> tab_id="..."> ... </untrusted_ctx_<session_nonce>>` kèm bộ kiểm duyệt `Cross-Origin Exfiltration Guard` ở hàm `PolicyCheck` của Rust chặn mọi lệnh chuyển hướng hoặc rò rỉ dữ liệu phát sinh từ nội dung web.

@@ -66,7 +66,7 @@
     /* --- Desktop Browser Window Shell ------------------------------------ */
     .browser-window {
       flex: 1;
-      min-height: 640px;
+      min-height: 660px;
       background-color: var(--surface-1);
       border: 1px solid var(--border-strong);
       border-radius: var(--r-xl);
@@ -157,7 +157,7 @@
     }
     .omnibox input {
       flex: 1;
-      min-width: 120px;
+      min-width: 100px;
       border: 0;
       background: transparent;
       outline: none;
@@ -179,7 +179,7 @@
       cursor: pointer;
     }
 
-    /* Top tab bar mode */
+    /* Top tab bar & Zen mode */
     .top-tabstrip {
       display: none;
       align-items: center;
@@ -212,16 +212,36 @@
       overflow: hidden;
     }
 
-    /* Left Vertical Sidebar (Spaces + Tabs) */
+    /* Left Collapsible Rail / Vertical Sidebar */
     .sidebar-left {
-      width: 248px;
+      width: var(--rail-expanded);
       flex-shrink: 0;
       background-color: var(--surface-0);
       border-right: 1px solid var(--border-subtle);
-      padding: var(--sp-3);
+      padding: var(--sp-2);
       display: flex;
       flex-direction: column;
-      gap: var(--sp-3);
+      gap: var(--sp-2);
+    }
+
+    .browser-window[data-rail="collapsed"] .sidebar-left {
+      width: var(--rail-collapsed);
+      align-items: center;
+      padding: var(--sp-2) var(--sp-1);
+    }
+    .browser-window[data-rail="collapsed"] .spaces-row {
+      grid-template-columns: 1fr;
+      width: 100%;
+    }
+    .browser-window[data-rail="collapsed"] .space-text,
+    .browser-window[data-rail="collapsed"] .tab-meta,
+    .browser-window[data-rail="collapsed"] .ram-label,
+    .browser-window[data-rail="collapsed"] .rail-title {
+      display: none;
+    }
+    .browser-window[data-rail="collapsed"] .tab-item {
+      justify-content: center;
+      padding: var(--sp-2) var(--sp-1);
     }
 
     .spaces-row {
@@ -243,6 +263,7 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+      align-items: center;
     }
     .space-chip[aria-selected="true"] {
       background-color: var(--accent-soft);
@@ -256,6 +277,7 @@
       gap: var(--sp-1);
       flex: 1;
       overflow-y: auto;
+      width: 100%;
     }
 
     .tab-item {
@@ -279,6 +301,24 @@
     }
     .tab-item.frozen { opacity: 0.72; }
 
+    .tab-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--r-xs);
+      background-color: var(--surface-2);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: var(--fs-caption);
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .tab-item[aria-selected="true"] .tab-icon {
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
     .tab-meta {
       display: flex;
       flex-direction: column;
@@ -301,11 +341,29 @@
       text-overflow: ellipsis;
     }
 
-    /* Main Viewport (Single or Split-View) */
-    .viewport-stage {
+    /* Center Column: Persona Context Strip + Viewport Stage */
+    .center-column {
       flex: 1;
       min-width: 0;
       background-color: var(--surface-3);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .persona-strip {
+      padding: var(--sp-2) var(--sp-3);
+      background-color: var(--surface-1);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+
+    .viewport-stage {
+      flex: 1;
+      min-width: 0;
       padding: var(--sp-3);
       display: grid;
       grid-template-columns: 1fr;
@@ -348,7 +406,6 @@
 
     .bilingual-trans {
       display: none;
-      margin-top: var(--sp-2);
       padding: var(--sp-2) var(--sp-3);
       border-left: 3px solid var(--accent);
       background-color: var(--accent-soft);
@@ -371,15 +428,34 @@
     .secondary-pane { display: none; }
     .viewport-stage[data-split="true"] .secondary-pane { display: flex; }
 
+    /* Browse for Me Synthesis Table */
+    .synth-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--fs-label);
+    }
+    .synth-table th, .synth-table td {
+      padding: var(--sp-2);
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+    }
+    .synth-table th {
+      color: var(--text-secondary);
+      font-size: var(--fs-caption);
+    }
+
     /* Right AI Copilot + Safety Gate Sidebar */
     .sidebar-ai {
-      width: 340px;
+      width: var(--copilot-w);
       flex-shrink: 0;
       background-color: var(--surface-1);
       border-left: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
       min-height: 0;
+    }
+    .browser-window[data-copilot="closed"] .sidebar-ai {
+      display: none;
     }
 
     .ai-header {
@@ -437,9 +513,14 @@
       gap: var(--sp-2);
     }
 
-    .ai-composer {
-      padding: var(--sp-3);
+    .ai-footer {
+      padding: var(--sp-2) var(--sp-3) var(--sp-3);
       border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+    .ai-composer {
       display: flex;
       gap: var(--sp-2);
     }
@@ -507,17 +588,16 @@
     }
     .cmd-item:hover { background-color: var(--surface-2); }
 
-    @media (max-width: 1020px) {
+    @media (max-width: 1040px) {
       .sidebar-left { width: 204px; }
-      .sidebar-ai { width: 290px; }
+      .sidebar-ai { width: 292px; }
     }
   </style>
 </head>
 <body>
-  <!-- Demo Toolbar -->
   <section class="toolbar-demo" aria-label="Tuỳ chọn xem Desktop">
     <div class="toolbar-group">
-      <span class="t-label">Khung hệ điều hành:</span>
+      <span class="t-label">HĐH:</span>
       <div class="seg" role="group" aria-label="Chọn hệ điều hành">
         <button type="button" data-os-btn="mac" aria-pressed="true">macOS (⌘)</button>
         <button type="button" data-os-btn="windows" aria-pressed="false">Windows 11 PC (Ctrl)</button>
@@ -535,19 +615,16 @@
 
     <div class="toolbar-group">
       <button type="button" class="btn" id="btn-toggle-split">Bật Split-View (2 khung)</button>
-      <button type="button" class="btn btn-soft" id="btn-open-cmd">Mở Command Bar (<span class="mono" id="shortcut-hint">⌘K</span>)</button>
+      <button type="button" class="btn btn-soft" id="btn-open-cmd">Command Bar (<span class="mono" id="shortcut-hint">⌘K</span>)</button>
     </div>
   </section>
 
-  <!-- Main Browser Window -->
-  <div class="browser-window" id="browser-win" data-os="mac" data-layout="vertical">
-    <!-- Zen Mode Top Strip -->
+  <div class="browser-window" id="browser-win" data-os="mac" data-layout="vertical" data-rail="expanded" data-copilot="open">
     <div class="zen-peek">
       <span class="t-caption">Zen Mode đang bật — 98% diện tích cho nội dung</span>
       <button type="button" class="btn" id="btn-exit-zen">Hiện lại thanh điều khiển</button>
     </div>
 
-    <!-- Titlebar + Omnibox -->
     <header class="titlebar">
       <div class="mac-lights" aria-hidden="true">
         <span class="mac-dot red"></span>
@@ -573,7 +650,7 @@
 
       <div class="toolbar-group">
         <span class="pill" id="persona-pill">Persona: Developer</span>
-        <button type="button" class="btn btn-primary" id="btn-toggle-ai">AI Copilot</button>
+        <button type="button" class="btn btn-primary" id="btn-toggle-ai" aria-expanded="true">Thu gọn Copilot</button>
       </div>
 
       <div class="win-controls" aria-label="Điều khiển cửa sổ Windows">
@@ -583,125 +660,196 @@
       </div>
     </header>
 
-    <!-- Horizontal Tab Bar (when layout === 'top') -->
     <div class="top-tabstrip" aria-label="Thanh tab ngang">
-      <button type="button" class="pill pill-accent">velox-core Spec</button>
-      <button type="button" class="pill">GitHub PR #482 (401 Debug)</button>
-      <button type="button" class="pill">Báo cáo Q3 [Ngủ · -310 MB]</button>
-      <button type="button" class="pill">+ Tab mới</button>
+      <button type="button" class="pill" data-jump-tab="t0">velox://newtab</button>
+      <button type="button" class="pill pill-accent" data-jump-tab="t1">velox-core Spec</button>
+      <button type="button" class="pill" data-jump-tab="t2">PR #482 + Checkout</button>
+      <button type="button" class="pill" data-jump-tab="t3">SQLite Vector [Ngủ · -310 MB]</button>
     </div>
 
     <div class="workspace-body">
-      <!-- Left Sidebar: Spaces & Vertical Tab Tree -->
+      <!-- Left Collapsible Sidebar -->
       <aside class="sidebar-left" aria-label="Không gian làm việc và danh sách tab">
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+          <span class="t-caption rail-title" style="font-weight:700;">SPACES &amp; TABS</span>
+          <button type="button" class="icon-btn" id="btn-collapse-rail" title="Thu gọn thành dải 56px để tăng diện tích đọc" aria-label="Thu gọn thanh bên trái">«</button>
+        </div>
+
         <div class="spaces-row" role="tablist" aria-label="Spaces">
-          <button type="button" class="space-chip" data-space="dev" aria-selected="true">
-            <span>Kỹ thuật</span>
-            <span class="t-caption">#1</span>
+          <button type="button" class="space-chip" data-space="dev" aria-selected="true" title="Kỹ thuật">
+            <span>#1</span>
+            <span class="t-caption space-text">Kỹ thuật</span>
           </button>
-          <button type="button" class="space-chip" data-space="research" aria-selected="false">
-            <span>Nghiên cứu</span>
-            <span class="t-caption">#2</span>
+          <button type="button" class="space-chip" data-space="research" aria-selected="false" title="Nghiên cứu">
+            <span>#2</span>
+            <span class="t-caption space-text">Nghiên cứu</span>
           </button>
-          <button type="button" class="space-chip" data-space="finance" aria-selected="false">
-            <span>Tài chính</span>
-            <span class="t-caption">Live</span>
+          <button type="button" class="space-chip" data-space="finance" aria-selected="false" title="Tài chính">
+            <span>Live</span>
+            <span class="t-caption space-text">Tài chính</span>
           </button>
         </div>
 
         <div class="tab-list" id="tab-list">
-          <button type="button" class="tab-item" data-tab="t1" aria-selected="true">
+          <button type="button" class="tab-item" data-tab="t0" aria-selected="false" title="Tab Mới · Ambient Brief">
+            <span class="tab-icon">+</span>
+            <span class="tab-meta">
+              <span class="tab-title">Tab Mới · Ambient Brief</span>
+              <span class="tab-sub">velox://newtab · 0ms</span>
+            </span>
+          </button>
+          <button type="button" class="tab-item" data-tab="t1" aria-selected="true" title="velox-core Architecture">
+            <span class="tab-icon">V</span>
             <span class="tab-meta">
               <span class="tab-title">velox-core Architecture</span>
-              <span class="tab-sub">docs.velox.dev · Đang xem</span>
+              <span class="tab-sub">docs.velox.dev · Pre-warmed 0ms</span>
             </span>
           </button>
-          <button type="button" class="tab-item" data-tab="t2" aria-selected="false">
+          <button type="button" class="tab-item" data-tab="t2" aria-selected="false" title="PR #482 &amp; Checkout">
+            <span class="tab-icon">G</span>
             <span class="tab-meta">
-              <span class="tab-title">PR #482: Auth Middleware</span>
-              <span class="tab-sub">github.com · HTTP 401</span>
+              <span class="tab-title">PR #482 &amp; Checkout</span>
+              <span class="tab-sub">github.com · WebMCP ready</span>
             </span>
           </button>
-          <button type="button" class="tab-item frozen" data-tab="t3" aria-selected="false">
+          <button type="button" class="tab-item frozen" data-tab="t3" aria-selected="false" title="Benchmark SQLite Vector">
+            <span class="tab-icon">Z</span>
             <span class="tab-meta">
               <span class="tab-title">Benchmark SQLite Vector</span>
               <span class="tab-sub">Ngủ 18p · Giải phóng 310 MB</span>
             </span>
-            <span class="pill">Zzz</span>
           </button>
-          <button type="button" class="tab-item frozen" data-tab="t4" aria-selected="false">
+          <button type="button" class="tab-item frozen" data-tab="t4" aria-selected="false" title="Bảng giá Cloud GPU">
+            <span class="tab-icon">Z</span>
             <span class="tab-meta">
               <span class="tab-title">Bảng giá Cloud GPU 2026</span>
               <span class="tab-sub">Ngủ 24p · Giải phóng 185 MB</span>
             </span>
-            <span class="pill">Zzz</span>
           </button>
         </div>
 
-        <div class="card" style="padding: var(--sp-2) var(--sp-3); display:flex; justify-content:space-between; align-items:center;">
-          <span class="t-caption">Tiết kiệm RAM</span>
-          <span class="t-label mono" id="ram-saved">495 MB</span>
+        <div class="card" style="padding: var(--sp-2); display:flex; justify-content:space-between; align-items:center; width:100%;">
+          <span class="t-caption ram-label">Tiết kiệm RAM</span>
+          <span class="t-caption mono" id="ram-saved" style="font-weight:700;">495 MB</span>
         </div>
       </aside>
 
-      <!-- Center Viewport (Single or Split-View) -->
-      <section class="viewport-stage" id="viewport-stage" data-split="false" aria-label="Nội dung trang web">
-        <!-- Primary Pane -->
-        <article class="web-pane" id="pane-1">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
-            <span class="pill pill-accent">Tab 1 · Đã trích xuất ngữ cảnh (42ms)</span>
-            <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
-              <button type="button" class="btn" id="btn-sim-select">Quét chọn đoạn văn (Selection Lens)</button>
-              <button type="button" class="btn btn-soft" id="btn-bilingual">Dịch Song Ngữ</button>
+      <!-- Center Column: Persona Morphing Strip + Web Viewports -->
+      <div class="center-column">
+        <div class="persona-strip" id="persona-context-strip" aria-label="Thanh công cụ chuyên biệt theo đối tượng">
+          <div style="display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+            <span class="pill pill-accent" id="strip-badge">Developer</span>
+            <span class="t-caption" id="strip-metric">DevLens: 1 lỗi HTTP 401 · Localhost Cache: TẮT · WebMCP: 3 tools</span>
+          </div>
+          <div style="display:flex; gap:var(--sp-1); flex-wrap:wrap;" id="strip-actions"></div>
+        </div>
+
+        <section class="viewport-stage" id="viewport-stage" data-split="false" aria-label="Nội dung trang web">
+          <!-- Primary Pane -->
+          <article class="web-pane" id="pane-1">
+            <!-- View A: Technical Article (t1) -->
+            <div id="view-article" style="display:flex; flex-direction:column; gap:var(--sp-4);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+                <span class="pill pill-accent">Pre-warmed Context (0ms chờ) · Tab 1</span>
+                <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+                  <button type="button" class="btn" id="btn-sim-select">Quét chọn đoạn văn (hoặc bôi đen bằng chuột)</button>
+                  <button type="button" class="btn btn-soft" id="btn-bilingual">Dịch Song Ngữ</button>
+                </div>
+              </div>
+
+              <h1 class="t-title">WebMCP, Prefix Caching &amp; Differential AXTree</h1>
+
+              <div class="lens-popover" id="lens-popover" data-open="false" role="toolbar" aria-label="Inline Selection Lens">
+                <button type="button" class="btn btn-primary" id="lens-explain">Giải thích tại chỗ</button>
+                <button type="button" class="btn" id="lens-translate">Dịch song ngữ</button>
+                <button type="button" class="btn" id="lens-csv">Bóc bảng CSV</button>
+                <button type="button" class="btn btn-ghost" id="lens-close">Đóng</button>
+              </div>
+
+              <p class="t-body prose-measure" id="selectable-para">
+                Instead of re-sending 40 KB of DOM on every step, Velox pairs WebMCP tool discovery with Differential AXTree patches and Canonical Prefix Caching—cutting BYOK token bills by up to 85% while keeping secrets hardware-locked.
+              </p>
+
+              <!-- Inline Result Card (No need to jump to sidebar!) -->
+              <div class="inline-result-card" id="inline-result-card" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="t-label" style="color:var(--accent-text);">Giải thích ngay tại chỗ · Không cần mở Sidebar</span>
+                  <button type="button" class="btn btn-ghost" id="btn-close-inline" style="min-height:28px;">Đóng</button>
+                </div>
+                <p class="t-body">
+                  Nhờ cố định phần đầu prompt (Prefix Cache) và chỉ gửi phần DOM vừa thay đổi (AXTree Diff 1.8 KB), mô hình BYOK không phải đọc lại toàn bộ trang web ở mỗi bước Agent.
+                </p>
+              </div>
+
+              <div class="bilingual-trans" id="bilingual-box" data-open="false">
+                <strong>Bản dịch song ngữ (Giữ nguyên thuật ngữ):</strong> Thay vì gửi lại 40 KB DOM ở mỗi bước, Velox kết hợp cơ chế phát hiện công cụ WebMCP với bản vá AXTree chênh lệch và bộ nhớ đệm tiền tố chuẩn hoá — cắt giảm tới 85% hoá đơn token BYOK trong khi vẫn khoá chặt thông tin bí mật ở tầng phần cứng.
+              </div>
+
+              <pre class="code-sample"><code>// Khối mã được giữ nguyên 100% khi bật Dịch Song Ngữ
+navigator.modelContext.registerTool({ name: "applyFilter", consequentialHint: false });</code></pre>
+
+              <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap; align-items:center;">
+                <span class="pill pill-success">Phòng thủ 4 lớp: Đã lọc DOM ẩn &amp; che 2 secret</span>
+                <span class="t-caption">Chuỗi kiểm thử dấu Việt: Nghiêng Đỗ Ửng Ẵm Ợ Ỹ Ặ</span>
+              </div>
             </div>
-          </div>
 
-          <h1 class="t-title">Zero-Copy Accessibility Tree &amp; BYOK Router</h1>
+            <!-- View B: velox://newtab & Browse for Me (t0) -->
+            <div id="view-newtab" style="display:none; flex-direction:column; gap:var(--sp-4);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+                <span class="pill pill-accent">velox://newtab · Nạp cục bộ 0ms</span>
+                <span class="t-caption">Tiếp nối không ma sát (Ambient Continuation)</span>
+              </div>
+              <h1 class="t-display">Bạn muốn giải quyết việc gì tiếp theo?</h1>
+              <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btn-browse-for-me">Browse for Me: Tổng hợp 5 nguồn thành 1 trang sạch</button>
+                <button type="button" class="btn" data-jump-tab="t1">Quay lại tài liệu đang đọc</button>
+              </div>
 
-          <!-- Inline Selection Lens -->
-          <div class="lens-popover" id="lens-popover" data-open="false" role="toolbar" aria-label="Inline Selection Lens">
-            <button type="button" class="btn btn-primary" id="lens-explain">Giải thích ngữ cảnh</button>
-            <button type="button" class="btn" id="lens-translate">Dịch song ngữ</button>
-            <button type="button" class="btn" id="lens-csv">Bóc bảng CSV</button>
-            <button type="button" class="btn btn-ghost" id="lens-close">Đóng</button>
-          </div>
+              <div id="browse-for-me-result" class="card" style="padding:var(--sp-4); background:var(--surface-3); display:none; flex-direction:column; gap:var(--sp-3);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+                  <span class="t-heading">Bản Tổng hợp Đa nguồn (Ephemeral Synthesis · 0 quảng cáo)</span>
+                  <span class="pill pill-success">Đã đọc ngầm 5 trang · Trích dẫn [1][2][3]</span>
+                </div>
+                <table class="synth-table">
+                  <thead>
+                    <tr><th>Giải pháp Lõi</th><th>Tốc độ Agent</th><th>Chi phí Token</th><th>An toàn</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>WebMCP</strong> <span class="cite-btn">[1]</span></td><td class="mono">~180ms/bước</td><td class="mono">~320 tokens</td><td>Cờ <code>consequentialHint</code></td></tr>
+                    <tr><td><strong>AXTree Diff</strong> <span class="cite-btn">[2]</span></td><td class="mono">~240ms/bước</td><td class="mono">~680 tokens</td><td>Lọc DOM ẩn + Nonce</td></tr>
+                    <tr><td><strong>Chụp ảnh thô</strong> <span class="cite-btn">[3]</span></td><td class="mono">~1,900ms/bước</td><td class="mono">~6,400 tokens</td><td>Dễ nhiễu pixel</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
 
-          <p class="t-body prose-measure">
-            Instead of injecting heavy DOM scripts into every website, Velox reads the compact Accessibility Tree directly from the Chromium browser process and routes inference straight to your hardware-encrypted BYOK provider or local Ollama daemon.
-          </p>
-
-          <div class="bilingual-trans" id="bilingual-box" data-open="false">
-            <strong>Bản dịch song ngữ (Giữ nguyên thuật ngữ):</strong> Thay vì chèn các script nặng vào DOM của từng trang web, Velox đọc trực tiếp cây trợ năng (Accessibility Tree) rút gọn từ tiến trình điều phối Chromium và định tuyến suy luận thẳng tới nhà cung cấp BYOK mã hoá phần cứng hoặc dịch vụ Ollama cục bộ của bạn.
-          </div>
-
-          <pre class="code-sample"><code>// Khối mã được giữ nguyên 100% khi bật Dịch Song Ngữ
-pub fn redact_and_route(ctx: &amp;CompactAxTree, key_ref: &amp;KeychainRef) -&gt; Result&lt;Stream&gt;</code></pre>
-
-          <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap; align-items:center;">
-            <span class="pill pill-success">PII Redactor: Đã che 2 secret trên trang</span>
-            <span class="t-caption">Chuỗi kiểm thử dấu Việt: Nghiêng Đỗ Ửng Ẵm Ợ Ỹ Ặ</span>
-          </div>
-        </article>
-
-        <!-- Secondary Split-View Pane -->
-        <article class="web-pane secondary-pane" id="pane-2">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2);">
-            <span class="pill">Tab 2 · GitHub PR #482 (Split-View)</span>
-            <span class="pill pill-danger">HTTP 401 · DevLens</span>
-          </div>
-          <h2 class="t-heading">Console &amp; Network Inspector</h2>
-          <p class="t-body prose-measure">
-            Request <span class="mono">POST /api/v1/sync/handoff</span> trả về mã 401. Header <span class="mono">Authorization: Bearer [REDACTED_TOKEN_#1]</span> đã được làm sạch trước khi đưa vào ngữ cảnh AI.
-          </p>
-          <pre class="code-sample"><code>Status: 401 Unauthorized
-x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
-        </article>
-      </section>
+          <!-- Secondary Split-View Pane (DevLens + On-Page Safety Gate Target) -->
+          <article class="web-pane secondary-pane" id="pane-2">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+              <span class="pill">Tab 2 · PR #482 &amp; Checkout Target</span>
+              <span class="pill pill-danger">HTTP 401 · DevLens</span>
+            </div>
+            <h2 class="t-heading">Console, Network &amp; Vùng Thao Tác Agent</h2>
+            <p class="t-body prose-measure">
+              Request <span class="mono">POST /api/v1/sync/handoff</span> trả về 401. Header <span class="mono">Authorization: Bearer [REDACTED_TOKEN_#1]</span> đã được che sạch.
+            </p>
+            <div class="card" style="padding:var(--sp-3); background:var(--surface-3); display:flex; flex-direction:column; gap:var(--sp-2);">
+              <span class="t-caption">Mô phỏng nút giao dịch nhạy cảm trên trang đang mở:</span>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="checkout-target-btn">[#6] Đặt hàng 1,450,000 ₫</button>
+                <span class="pill pill-warning" id="target-ring-label" style="display:none;">Agent dừng chờ bạn duyệt</span>
+              </div>
+            </div>
+          </article>
+        </section>
+      </div>
 
       <!-- Right AI Copilot Sidebar -->
       <aside class="sidebar-ai" id="ai-sidebar" aria-label="Thanh bên AI Copilot">
         <div class="ai-header">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-1);">
             <span class="t-heading">AI Copilot · BYOK</span>
             <span class="pill pill-accent mono" id="active-model-badge">Ollama qwen3 · $0.00</span>
           </div>
@@ -711,24 +859,28 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           </div>
         </div>
 
-        <!-- Ready State -->
         <div class="ai-body" id="ai-ready">
           <div id="ai-tab-chat" style="display:flex; flex-direction:column; gap:var(--sp-3);">
+            <div style="display:flex; gap:var(--sp-1); flex-wrap:wrap; align-items:center;" aria-label="Ngữ cảnh đang ghim">
+              <span class="t-caption">Đính kèm:</span>
+              <span class="pill pill-accent">@Tab1 (Pre-warmed)</span>
+              <span class="pill">@Tab2 (DevLens)</span>
+            </div>
             <div class="msg-card user">
-              <span class="t-caption">Bạn · Tham chiếu @tabs (Tab 1, Tab 2)</span>
-              <p class="t-body">Tóm tắt điểm nghẽn ở Tab 1 và giải thích lỗi 401 đang gặp ở Tab 2.</p>
+              <span class="t-caption">Bạn · Prefix Cache Hit 84%</span>
+              <p class="t-body">Tóm tắt WebMCP ở Tab 1 và giải thích lỗi 401 đang gặp ở Tab 2.</p>
             </div>
             <div class="msg-card">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="t-caption">Reasoning Tier · Đã che 1 Bearer token</span>
+                <span class="t-caption">Reasoning · Đã che 1 Bearer token</span>
                 <span class="pill pill-success">142ms TTFT</span>
               </div>
               <p class="t-body">
-                1. Kiến trúc đọc thẳng <strong>AXTree</strong> giúp bỏ qua CSP và giảm &gt;80% token đầu vào
+                1. WebMCP + AXTree Diff giúp giảm tới 85% token và tiết kiệm chi phí qua Prefix Cache
                 <button type="button" class="cite-btn" data-jump-pane="pane-1">[Tab 1]</button>.
               </p>
               <p class="t-body">
-                2. Request đồng bộ trả về 401 do lệch đồng hồ hệ thống 340 giây (vượt ngưỡng 180 giây)
+                2. Request đồng bộ trả về 401 do lệch đồng hồ hệ thống 340 giây
                 <button type="button" class="cite-btn" data-jump-pane="pane-2">[Tab 2]</button>.
               </p>
             </div>
@@ -736,15 +888,18 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
 
           <div id="ai-tab-agent" style="display:none; flex-direction:column; gap:var(--sp-3);">
             <div class="msg-card">
-              <span class="t-label">Nhật ký Agent qua Compact AXTree</span>
-              <span class="t-caption">Bước 1/4: Mở trang đối tác → Xong (auto_allowed)</span>
-              <span class="t-caption">Bước 2/4: Điền tên &amp; địa chỉ [#2, #3] → Xong</span>
-              <span class="t-caption">Bước 3/4: Chọn COD [#4] → Xong</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                <span class="t-label">WebMCP + AXTree Diff</span>
+                <span class="pill pill-success mono">1.8 KB (-91%)</span>
+              </div>
+              <span class="t-caption">Bước 1/4: Đọc WebMCP Schema → Xong</span>
+              <span class="t-caption">Bước 2/4: Điền địa chỉ [#3] (Diff 1.4 KB) → Xong</span>
+              <span class="t-caption">Bước 3/4: Chọn COD [#4] (Diff 0.4 KB) → Xong</span>
             </div>
             <div class="gate-card" id="safety-gate-box">
-              <div class="t-label">Cổng Phanh An Toàn (Human-in-the-Loop)</div>
+              <div class="t-label">Cổng Phanh An Toàn (consequentialHint=true)</div>
               <p class="t-body" style="color:inherit;">
-                Agent đang dừng trước nút <strong>Đặt hàng 1,450,000 ₫ [#6]</strong>. Hành động này phát sinh giao dịch tài chính thật và gửi biểu mẫu ra ngoài.
+                Agent đã tô sáng nút <strong>Đặt hàng 1,450,000 ₫ [#6]</strong> ngay trên trang web và đang chờ xác nhận tay của bạn.
               </p>
               <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
                 <button type="button" class="btn btn-primary" id="btn-gate-approve">Xác nhận cho phép chạy</button>
@@ -754,7 +909,7 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           </div>
         </div>
 
-        <!-- Loading Skeleton State (exact height match) -->
+        <!-- Loading Skeleton State -->
         <div class="ai-body" id="ai-loading" style="display:none;">
           <div class="skeleton" style="height:74px;"></div>
           <div class="skeleton" style="height:146px;"></div>
@@ -770,7 +925,7 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           </div>
         </div>
 
-        <!-- Error State (Retry + Fallback) -->
+        <!-- Error State -->
         <div class="ai-body" id="ai-error" style="display:none;">
           <div class="state-box state-box-error">
             <span class="t-heading">Lỗi giới hạn tần suất (AI_RATE_LIMITED)</span>
@@ -784,9 +939,12 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           </div>
         </div>
 
-        <div class="ai-composer">
-          <input type="text" aria-label="Hỏi AI Copilot" placeholder="Hỏi trang này hoặc gõ @tabs..." />
-          <button type="button" class="btn btn-primary">Gửi</button>
+        <div class="ai-footer">
+          <span class="t-caption mono" id="pre-send-estimate">Ước tính: ~580 tokens (Prefix Cache 84%) · $0.0001</span>
+          <div class="ai-composer">
+            <input type="text" id="ai-chat-input" aria-label="Hỏi AI Copilot" placeholder="Hỏi trang này hoặc gõ @tabs..." />
+            <button type="button" class="btn btn-primary" id="btn-send-ai">Gửi</button>
+          </div>
         </div>
       </aside>
     </div>
@@ -800,6 +958,10 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           <button type="button" class="btn" id="btn-close-cmd">Esc</button>
         </div>
         <div class="cmd-list" id="cmd-list">
+          <button type="button" class="cmd-item" data-cmd="newtab">
+            <span class="t-label">Mở Tab Mới (Ambient Brief &amp; Browse for Me)</span>
+            <span class="t-caption">velox://newtab</span>
+          </button>
           <button type="button" class="cmd-item" data-cmd="split">
             <span class="t-label">Bật / Tắt Chia đôi màn hình (Split-View)</span>
             <span class="t-caption">Lệnh giao diện</span>
@@ -807,10 +969,6 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           <button type="button" class="cmd-item" data-cmd="freeze">
             <span class="t-label">Đóng băng toàn bộ tab nền (Giải phóng RAM)</span>
             <span class="t-caption">Tối ưu lõi</span>
-          </button>
-          <button type="button" class="cmd-item" data-cmd="tabs">
-            <span class="t-label">@tabs So sánh tài liệu Tab 1 &amp; Tab 2</span>
-            <span class="t-caption">AI Copilot</span>
           </button>
         </div>
       </div>
@@ -826,8 +984,10 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
       var omniInput = document.getElementById('omni-input');
       var omniChip = document.getElementById('omni-intent-chip');
       var cmdOverlay = document.getElementById('cmd-overlay');
+      var btnToggleAi = document.getElementById('btn-toggle-ai');
+      var btnCollapseRail = document.getElementById('btn-collapse-rail');
 
-      // OS Switcher (macOS <-> Windows 11 PC)
+      // OS Switcher
       document.querySelectorAll('[data-os-btn]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var os = btn.getAttribute('data-os-btn');
@@ -841,7 +1001,7 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
         });
       });
 
-      // Layout Switcher (Vertical / Top / Zen)
+      // Layout Switcher
       function setLayout(layout) {
         win.setAttribute('data-layout', layout);
         document.querySelectorAll('[data-layout-btn]').forEach(function (b) {
@@ -853,16 +1013,31 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
       });
       document.getElementById('btn-exit-zen').addEventListener('click', function () { setLayout('vertical'); });
 
+      // Collapsible Left Rail (248px <-> 56px)
+      btnCollapseRail.addEventListener('click', function () {
+        var collapsed = win.getAttribute('data-rail') === 'collapsed';
+        win.setAttribute('data-rail', collapsed ? 'expanded' : 'collapsed');
+        btnCollapseRail.textContent = collapsed ? '«' : '»';
+      });
+
+      // Real Toggle AI Copilot Sidebar
+      btnToggleAi.addEventListener('click', function () {
+        var isOpen = win.getAttribute('data-copilot') === 'open';
+        win.setAttribute('data-copilot', isOpen ? 'closed' : 'open');
+        btnToggleAi.setAttribute('aria-expanded', String(!isOpen));
+        btnToggleAi.textContent = isOpen ? 'Mở AI Copilot' : 'Thu gọn Copilot';
+      });
+
       // Split View
       var splitBtn = document.getElementById('btn-toggle-split');
-      function toggleSplit() {
-        var next = stage.getAttribute('data-split') !== 'true';
+      function toggleSplit(forceVal) {
+        var next = typeof forceVal === 'boolean' ? forceVal : (stage.getAttribute('data-split') !== 'true');
         stage.setAttribute('data-split', String(next));
         splitBtn.textContent = next ? 'Tắt Split-View' : 'Bật Split-View (2 khung)';
       }
-      splitBtn.addEventListener('click', toggleSplit);
+      splitBtn.addEventListener('click', function () { toggleSplit(); });
 
-      // Omnibox intent classifier (<15ms simulation)
+      // Omnibox intent classifier
       omniInput.addEventListener('input', function () {
         var val = omniInput.value.trim();
         if (!val) { omniChip.textContent = 'Sẵn sàng'; return; }
@@ -870,50 +1045,71 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           omniChip.textContent = 'Cross-Tab AI · 4ms';
         } else if (val.indexOf('>') === 0) {
           omniChip.textContent = 'Lệnh trình duyệt · 2ms';
-        } else if (/^https?:\/\/|^[a-z0-9-]+\.[a-z]{2,}/i.test(val)) {
+        } else if (/^https?:\/\/|^[a-z0-9-]+\.[a-z]{2,}|^velox:\/\//i.test(val)) {
           omniChip.textContent = 'URL · 0ms';
         } else {
           omniChip.textContent = 'AI Answer · 8ms';
         }
       });
 
-      // Spaces & Tabs
+      // Switch between velox://newtab (t0) and article/split tabs
+      function switchToTab(tabId) {
+        document.querySelectorAll('.tab-item').forEach(function (t) {
+          t.setAttribute('aria-selected', String(t.getAttribute('data-tab') === tabId));
+          if (t.getAttribute('data-tab') === tabId) t.classList.remove('frozen');
+        });
+        var isNewTab = tabId === 't0';
+        document.getElementById('view-newtab').style.display = isNewTab ? 'flex' : 'none';
+        document.getElementById('view-article').style.display = isNewTab ? 'none' : 'flex';
+        omniInput.value = isNewTab ? 'velox://newtab' : (tabId === 't2' ? 'https://github.com/velox/core/pull/482' : 'https://docs.velox.dev/architecture/rust-core');
+        omniChip.textContent = isNewTab ? 'Local 0ms' : 'URL · 0ms';
+        if (tabId === 't2') toggleSplit(true);
+      }
+
+      document.querySelectorAll('.tab-item').forEach(function (tab) {
+        tab.addEventListener('click', function () { switchToTab(tab.getAttribute('data-tab')); });
+      });
+      document.querySelectorAll('[data-jump-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () { switchToTab(btn.getAttribute('data-jump-tab')); });
+      });
+
+      document.getElementById('btn-browse-for-me').addEventListener('click', function () {
+        document.getElementById('browse-for-me-result').style.display = 'flex';
+      });
+
+      // Spaces & Persona sync
       document.querySelectorAll('.space-chip').forEach(function (chip) {
         chip.addEventListener('click', function () {
           document.querySelectorAll('.space-chip').forEach(function (c) { c.setAttribute('aria-selected', 'false'); });
           chip.setAttribute('aria-selected', 'true');
           var space = chip.getAttribute('data-space');
-          var badge = document.getElementById('container-badge');
-          badge.textContent = space === 'dev' ? 'Container #1' : (space === 'research' ? 'Container #2' : 'Keep-Alive');
+          document.getElementById('container-badge').textContent = space === 'dev' ? 'Container #1' : (space === 'research' ? 'Container #2' : 'Keep-Alive');
           VeloxProto.setState({ persona: space });
         });
       });
 
-      document.querySelectorAll('.tab-item').forEach(function (tab) {
-        tab.addEventListener('click', function () {
-          document.querySelectorAll('.tab-item').forEach(function (t) { t.setAttribute('aria-selected', 'false'); });
-          tab.setAttribute('aria-selected', 'true');
-          tab.classList.remove('frozen');
-        });
-      });
-
-      // Selection Lens & Bilingual
+      // Selection Lens + real mouseup + Inline Result Card
       var lens = document.getElementById('lens-popover');
       var trans = document.getElementById('bilingual-box');
+      var inlineCard = document.getElementById('inline-result-card');
       document.getElementById('btn-sim-select').addEventListener('click', function () {
         lens.setAttribute('data-open', lens.getAttribute('data-open') === 'true' ? 'false' : 'true');
       });
-      document.getElementById('lens-close').addEventListener('click', function () {
-        lens.setAttribute('data-open', 'false');
+      document.getElementById('selectable-para').addEventListener('mouseup', function () {
+        var sel = window.getSelection ? window.getSelection().toString().trim() : '';
+        if (sel.length >= 4) lens.setAttribute('data-open', 'true');
       });
+      document.getElementById('lens-close').addEventListener('click', function () { lens.setAttribute('data-open', 'false'); });
+      document.getElementById('lens-explain').addEventListener('click', function () { inlineCard.style.display = 'flex'; });
+      document.getElementById('btn-close-inline').addEventListener('click', function () { inlineCard.style.display = 'none'; });
       document.getElementById('btn-bilingual').addEventListener('click', function () {
         trans.setAttribute('data-open', trans.getAttribute('data-open') === 'true' ? 'false' : 'true');
       });
-      document.getElementById('lens-translate').addEventListener('click', function () {
-        trans.setAttribute('data-open', 'true');
-      });
+      document.getElementById('lens-translate').addEventListener('click', function () { trans.setAttribute('data-open', 'true'); });
 
-      // AI Copilot Tabs & Citations
+      // Copilot Tabs + On-Page Visual Target Ring
+      var targetBtn = document.getElementById('checkout-target-btn');
+      var targetLabel = document.getElementById('target-ring-label');
       document.querySelectorAll('[data-ai-tab]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var target = btn.getAttribute('data-ai-tab');
@@ -922,13 +1118,21 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
           });
           document.getElementById('ai-tab-chat').style.display = target === 'chat' ? 'flex' : 'none';
           document.getElementById('ai-tab-agent').style.display = target === 'agent' ? 'flex' : 'none';
+          if (target === 'agent') {
+            toggleSplit(true);
+            targetBtn.classList.add('target-ring-active');
+            targetLabel.style.display = 'inline-flex';
+          } else {
+            targetBtn.classList.remove('target-ring-active');
+            targetLabel.style.display = 'none';
+          }
         });
       });
 
       document.querySelectorAll('[data-jump-pane]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var id = btn.getAttribute('data-jump-pane');
-          if (id === 'pane-2' && stage.getAttribute('data-split') !== 'true') toggleSplit();
+          if (id === 'pane-2') toggleSplit(true);
           document.querySelectorAll('.web-pane').forEach(function (p) { p.classList.remove('highlighted'); });
           document.getElementById(id).classList.add('highlighted');
         });
@@ -937,51 +1141,93 @@ x-velox-error: SYNC_TOKEN_CLOCK_SKEW (lệch 340s)</code></pre>
       // Safety Gate controls
       var gateBox = document.getElementById('safety-gate-box');
       document.getElementById('btn-gate-approve').addEventListener('click', function () {
+        targetBtn.classList.remove('target-ring-active');
+        targetLabel.style.display = 'none';
         gateBox.className = 'msg-card';
         gateBox.innerHTML = '<span class="pill pill-success">Đã xác nhận thủ công</span><p class="t-body">Agent đã hoàn tất bước 4/4 và ghi log kiểm toán.</p>';
       });
       document.getElementById('btn-gate-abort').addEventListener('click', function () {
+        targetBtn.classList.remove('target-ring-active');
+        targetLabel.style.display = 'none';
         gateBox.className = 'msg-card';
         gateBox.innerHTML = '<span class="pill pill-danger">aborted_by_user (&lt; 50ms)</span><p class="t-body">Đã ngắt toàn bộ tiến trình CDP và trả quyền điều khiển về cho bạn.</p>';
       });
+
+      // Pre-send token estimator & live chat append
+      var chatInput = document.getElementById('ai-chat-input');
+      var estimateEl = document.getElementById('pre-send-estimate');
+      var chatFlow = document.getElementById('ai-tab-chat');
+      chatInput.addEventListener('input', function () {
+        var extraTokens = Math.max(12, Math.round(chatInput.value.length * 0.4));
+        var total = 568 + extraTokens;
+        var cost = ((total * 0.16) * 0.0000015).toFixed(4);
+        estimateEl.textContent = 'Ước tính: ~' + total + ' tokens (Prefix Cache 84%) · $' + cost;
+      });
+      function sendChatMessage() {
+        var text = chatInput.value.trim();
+        if (!text) return;
+        var u = document.createElement('div');
+        u.className = 'msg-card user';
+        u.innerHTML = '<span class="t-caption">Bạn · Đính kèm @Tab1</span><p class="t-body"></p>';
+        u.querySelector('p').textContent = text;
+        var a = document.createElement('div');
+        a.className = 'msg-card';
+        a.innerHTML = '<span class="t-caption">Ollama Local · 0.00 USD (Cache Hit 84%)</span><p class="t-body">Đã nhận ngữ cảnh đã lọc bí mật của bạn và tổng hợp trực tiếp từ cấu trúc AXTree.</p>';
+        chatFlow.appendChild(u);
+        chatFlow.appendChild(a);
+        chatInput.value = '';
+        chatFlow.scrollTop = chatFlow.scrollHeight;
+      }
+      document.getElementById('btn-send-ai').addEventListener('click', sendChatMessage);
+      chatInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') sendChatMessage(); });
 
       // Command Palette
       document.getElementById('btn-open-cmd').addEventListener('click', function () {
         cmdOverlay.setAttribute('data-open', 'true');
         document.getElementById('cmd-search').focus();
       });
-      document.getElementById('btn-close-cmd').addEventListener('click', function () {
-        cmdOverlay.setAttribute('data-open', 'false');
-      });
+      document.getElementById('btn-close-cmd').addEventListener('click', function () { cmdOverlay.setAttribute('data-open', 'false'); });
       document.querySelectorAll('.cmd-item').forEach(function (item) {
         item.addEventListener('click', function () {
           var cmd = item.getAttribute('data-cmd');
           cmdOverlay.setAttribute('data-open', 'false');
+          if (cmd === 'newtab') switchToTab('t0');
           if (cmd === 'split') toggleSplit();
           if (cmd === 'freeze') document.getElementById('ram-saved').textContent = '820 MB';
         });
       });
 
-      // Sync with VeloxProto shared state (Persona + 3 Data states)
+      // Sync with VeloxProto shared state (Persona Contextual Strip + 3 Data states)
       function applySharedState(state) {
         var meta = VeloxProto.PERSONAS[state.persona];
         document.getElementById('persona-pill').textContent = 'Persona: ' + meta.short;
+        document.getElementById('strip-badge').textContent = meta.short;
+        document.getElementById('strip-metric').textContent = meta.sampleMetric;
+
+        var actionsBox = document.getElementById('strip-actions');
+        actionsBox.innerHTML = '';
+        (meta.contextTools || []).forEach(function (label, idx) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = idx === 0 ? 'btn btn-soft' : 'btn';
+          b.style.minHeight = '28px';
+          b.style.fontSize = 'var(--fs-caption)';
+          b.textContent = label;
+          actionsBox.appendChild(b);
+        });
+
         document.getElementById('ai-ready').style.display = state.dataState === 'ready' ? 'flex' : 'none';
         document.getElementById('ai-loading').style.display = state.dataState === 'loading' ? 'flex' : 'none';
         document.getElementById('ai-empty').style.display = state.dataState === 'empty' ? 'flex' : 'none';
         document.getElementById('ai-error').style.display = state.dataState === 'error' ? 'flex' : 'none';
       }
 
-      document.getElementById('btn-err-retry').addEventListener('click', function () {
-        VeloxProto.setState({ dataState: 'ready' });
-      });
+      document.getElementById('btn-err-retry').addEventListener('click', function () { VeloxProto.setState({ dataState: 'ready' }); });
       document.getElementById('btn-err-fallback').addEventListener('click', function () {
         document.getElementById('active-model-badge').textContent = 'Ollama Local · $0.00';
         VeloxProto.setState({ dataState: 'ready' });
       });
-      document.getElementById('btn-empty-start').addEventListener('click', function () {
-        VeloxProto.setState({ dataState: 'ready' });
-      });
+      document.getElementById('btn-empty-start').addEventListener('click', function () { VeloxProto.setState({ dataState: 'ready' }); });
 
       window.addEventListener('velox:statechange', function (ev) { applySharedState(ev.detail); });
       applySharedState(VeloxProto.getState());

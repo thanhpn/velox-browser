@@ -29,7 +29,8 @@ velox-browser/
 | 03 | [03-NON-FUNCTIONAL-REQUIREMENTS.md](docs/03-NON-FUNCTIONAL-REQUIREMENTS.md) | 36 yêu cầu phi chức năng (`NFR-001` → `NFR-036`): độ trễ, bộ nhớ, pin di động, bảo mật phần cứng, WCAG AA, Store compliance |
 | 04 | [04-DATA-MODEL-SYNC-SPEC.md](docs/04-DATA-MODEL-SYNC-SPEC.md) | FFI Rust Core, SQLite WAL + FTS5 + Vector DDL hoàn chỉnh, chỉ mục tường minh, cập nhật nguyên tử, đồng bộ CRDT E2EE |
 | 05 | [05-UI-UX-DESIGN-SYSTEM.md](docs/05-UI-UX-DESIGN-SYSTEM.md) | Hệ thống Design Tokens (3 trạng thái nền, 5 màu nhấn Persona), thang chữ 6 bậc, đặc tả màn hình Desktop & Mobile Native |
-| 06 | [06-AI-BYOK-AGENT-PROTOCOL.md](docs/06-AI-BYOK-AGENT-PROTOCOL.md) | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, PII/Secret Redactor, Compact AXTree & Human-in-the-Loop Safety Gate |
+| 06 | [06-AI-BYOK-AGENT-PROTOCOL.md](docs/06-AI-BYOK-AGENT-PROTOCOL.md) | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, PII/Secret Redactor, `WebMCP`, `Differential AXTree` & Safety Gate |
+| 07 | [07-UI-UX-AI-OPTIMIZATION-RESEARCH.md](docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md) | Nghiên cứu chuyên sâu & đặc tả tối ưu UI (Spatial Budget >= 88%), UX (Ambient & Browse for Me) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
 
 ---
 

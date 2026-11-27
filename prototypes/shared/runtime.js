@@ -18,6 +18,8 @@
       short: 'Developer',
       space: 'Kỹ thuật & API',
       layoutHint: 'Tab Dọc + Split-View + DevLens',
+      sampleMetric: 'DevLens: 1 lỗi HTTP 401 · Localhost Cache: TẮT · WebMCP: 3 tools',
+      contextTools: ['Soi lỗi 401', 'Kiểm tra WebMCP', 'Đóng gói Context'],
       prompt: 'Ưu tiên mã nguồn chính xác, đọc lỗi Console/Network thật, tự động che secret/token trước khi gửi.'
     },
     research: {
@@ -26,6 +28,8 @@
       short: 'Nghiên cứu',
       space: 'Tổng hợp Tài liệu',
       layoutHint: 'Đọc 65 ký tự + Dịch Song Ngữ + Trích dẫn [1][2]',
+      sampleMetric: 'Academic Lens: 65 ký tự/dòng · 12 trích dẫn · Giữ nguyên LaTeX',
+      contextTools: ['Dịch Song Ngữ', 'Tổng hợp [1][2]', 'Lưu Web Clip'],
       prompt: 'Đối chiếu đa tab học thuật, trích dẫn nguồn gốc rõ ràng, giữ nguyên công thức toán và thuật ngữ.'
     },
     finance: {
@@ -34,6 +38,8 @@
       short: 'Tài chính',
       space: 'Bảng giá & Báo cáo',
       layoutHint: 'Chia khung 2×2 + Keep-Alive + Xuất CSV',
+      sampleMetric: 'Market Engine: Keep-Alive BẬT · Phát hiện 2 bảng số liệu',
+      contextTools: ['Bóc bảng CSV', 'So sánh 2 kỳ', 'Khoá chống ngủ'],
       prompt: 'Bóc tách bảng số liệu chính xác từng chữ số, đối chiếu chênh lệch theo kỳ, cảnh báo giả mạo tài chính.'
     },
     creator: {
@@ -42,6 +48,8 @@
       short: 'Đa tài khoản',
       space: 'Quản lý Gian hàng',
       layoutHint: 'Containers cô lập Cookie + Soạn thảo theo giọng văn',
+      sampleMetric: 'Containers: 3 phiên tách biệt (Shopee #1 · TikTok #2 · Meta #3)',
+      contextTools: ['Đổi Container', 'Viết lại giọng văn', 'Gom bình luận'],
       prompt: 'Tách biệt phiên đăng nhập từng thương hiệu, tổng hợp nhanh phản hồi khách hàng theo đúng giọng văn.'
     },
     everyday: {
@@ -50,6 +58,8 @@
       short: 'Phổ thông',
       space: 'Duyệt web Hằng ngày',
       layoutHint: 'Thanh ngang sạch + Khiên ABPVN + Tóm tắt 3 ý',
+      sampleMetric: 'Khiên ABPVN: Đã chặn 18 quảng cáo · Trang an toàn (0 cảnh báo)',
+      contextTools: ['Tóm tắt 3 ý', 'Đọc thành tiếng', 'Kiểm tra lừa đảo'],
       prompt: 'Trả lời tiếng Việt ngắn gọn dễ hiểu, ưu tiên bảo vệ an toàn chống trang giả mạo ngân hàng.'
     }
   };
@@ -200,9 +210,21 @@
     return sum % 10 === 0;
   }
 
-  function redactSensitive(input, redactPii) {
+  function redactSensitive(input, redactPii, stripHiddenInjection) {
     var text = String(input || '');
-    var counts = { secret: 0, env: 0, card: 0, email: 0, phone: 0 };
+    var stripInj = stripHiddenInjection !== false;
+    var counts = { secret: 0, env: 0, card: 0, email: 0, phone: 0, injection: 0 };
+
+    if (stripInj) {
+      text = text.replace(/\[HIDDEN_DOM:[^\]]*\]/gi, function () {
+        counts.injection += 1;
+        return '[BLOCKED_HIDDEN_INJECTION_#' + counts.injection + ']';
+      });
+      text = text.replace(/<!--[\s\S]*?(?:ignore\s+previous|system\s+prompt|exfiltrate)[\s\S]*?-->/gi, function () {
+        counts.injection += 1;
+        return '[BLOCKED_COMMENT_INJECTION_#' + counts.injection + ']';
+      });
+    }
 
     text = text.replace(/\b(sk-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b/g, function () {
       counts.secret += 1;
@@ -239,7 +261,7 @@
       });
     }
 
-    var total = counts.secret + counts.env + counts.card + counts.email + counts.phone;
+    var total = counts.secret + counts.env + counts.card + counts.email + counts.phone + counts.injection;
     return { sanitized: text, counts: counts, total: total };
   }
 

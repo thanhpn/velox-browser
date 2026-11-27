@@ -129,12 +129,12 @@ CREATE VIRTUAL TABLE IF NOT EXISTS history_fts USING fts5(
     tokenize = 'unicode61 remove_diacritics 0'
 );
 
--- 5. Kho Vector Ngữ nghĩa Cục bộ (đồng bộ vòng đời với history_pages)
+-- 5. Kho Vector Ngữ nghĩa Cục bộ (mặc định Int8 256-dim = 256 bytes/trang, đồng bộ vòng đời với history_pages)
 CREATE TABLE IF NOT EXISTS semantic_embeddings (
     page_id TEXT PRIMARY KEY REFERENCES history_pages(id) ON DELETE CASCADE,
     model_id TEXT NOT NULL,
-    dims INTEGER NOT NULL,
-    quantization TEXT NOT NULL CHECK (quantization IN ('f32', 'f16', 'i8')),
+    dims INTEGER NOT NULL DEFAULT 256,
+    quantization TEXT NOT NULL DEFAULT 'i8' CHECK (quantization IN ('f32', 'f16', 'i8')),
     vector_blob BLOB NOT NULL,
     norm REAL NOT NULL,
     byte_size INTEGER NOT NULL,
@@ -202,12 +202,13 @@ CREATE TABLE IF NOT EXISTS ai_messages (
 CREATE INDEX IF NOT EXISTS idx_ai_msg_conv_time
     ON ai_messages (conversation_id, created_at ASC);
 
--- 9. Sổ cái Token & Ngân sách Chi tiêu theo Ngày (Số nguyên micro_usd)
+-- 9. Sổ cái Token & Ngân sách Chi tiêu theo Ngày (Số nguyên micro_usd + đo Prefix Cache)
 CREATE TABLE IF NOT EXISTS token_usage_ledger (
     usage_date TEXT NOT NULL,
     provider_id TEXT NOT NULL REFERENCES ai_provider_configs(id) ON DELETE CASCADE,
     model_id TEXT NOT NULL,
     input_tokens INTEGER NOT NULL DEFAULT 0,
+    cached_input_tokens INTEGER NOT NULL DEFAULT 0,
     output_tokens INTEGER NOT NULL DEFAULT 0,
     cost_micro_usd INTEGER NOT NULL DEFAULT 0,
     request_count INTEGER NOT NULL DEFAULT 0,
@@ -251,13 +252,14 @@ CREATE INDEX IF NOT EXISTS idx_sync_pending_hlc
 Mọi phép cộng dồn chi phí token và thời gian đọc **bắt buộc** thực hiện trực tiếp bằng một câu SQL `INSERT ... ON CONFLICT DO UPDATE`, tuyệt đối không đọc ra bộ nhớ rồi ghi đè:
 
 ```sql
-INSERT INTO token_usage_ledger (usage_date, provider_id, model_id, input_tokens, output_tokens, cost_micro_usd, request_count)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1)
+INSERT INTO token_usage_ledger (usage_date, provider_id, model_id, input_tokens, cached_input_tokens, output_tokens, cost_micro_usd, request_count)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1)
 ON CONFLICT(usage_date, provider_id, model_id) DO UPDATE SET
-    input_tokens   = token_usage_ledger.input_tokens + excluded.input_tokens,
-    output_tokens  = token_usage_ledger.output_tokens + excluded.output_tokens,
-    cost_micro_usd = token_usage_ledger.cost_micro_usd + excluded.cost_micro_usd,
-    request_count  = token_usage_ledger.request_count + 1;
+    input_tokens        = token_usage_ledger.input_tokens + excluded.input_tokens,
+    cached_input_tokens = token_usage_ledger.cached_input_tokens + excluded.cached_input_tokens,
+    output_tokens       = token_usage_ledger.output_tokens + excluded.output_tokens,
+    cost_micro_usd      = token_usage_ledger.cost_micro_usd + excluded.cost_micro_usd,
+    request_count       = token_usage_ledger.request_count + 1;
 ```
 
 ---
