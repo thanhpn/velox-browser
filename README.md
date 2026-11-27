@@ -32,6 +32,7 @@ velox-browser/
 | 06 | [06-AI-BYOK-AGENT-PROTOCOL.md](docs/06-AI-BYOK-AGENT-PROTOCOL.md) | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, PII/Secret Redactor, `WebMCP`, `Differential AXTree` & Safety Gate |
 | 07 | [07-UI-UX-AI-OPTIMIZATION-RESEARCH.md](docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md) | Nghiên cứu chuyên sâu & đặc tả tối ưu UI (Spatial Budget >= 88%), UX (Ambient & Browse for Me) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
 | 08 | [08-FRONTIER-LABS-SPEC.md](docs/08-FRONTIER-LABS-SPEC.md) | Đặc tả khả thi & kiến trúc 6+1 tính năng đột phá: Velox Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom E2EE, AirHud & `velox-mcp` |
+| 09 | [09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md](docs/09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md) | Phân tích toán học 5 thuật toán lõi, công nghệ hiệu năng đa tiến trình, kiến trúc giảm ~80% RAM và tối ưu hoá AI/KV-Cache/GBNF |
 
 ---
 
@@ -50,3 +51,4 @@ Sau đó mở trình duyệt tới:
 - `http://localhost:8765/prototypes/byok-ai-studio.html` — Trung tâm Khoá BYOK, Router 4 vai trò, Live PII Redactor, Ngân sách & Persona Studio.
 - `http://localhost:8765/prototypes/ecosystem-sync.html` — Trang tải 5 nền tảng (kèm SHA-256 APK OTA) & Ghép đôi đồng bộ E2EE 24 từ / QR.
 - `http://localhost:8765/prototypes/frontier-labs.html` — Phòng thử nghiệm tương tác 6+1 tính năng đột phá (Morph, ChronoGit, Shadow Swarm, Cortex & GhostRoom, AirHud & Local MCP).
+- `http://localhost:8765/prototypes/perf-memory-lab.html` — Phòng mô phỏng định lượng Thuật toán (`FreezeScore`, `Int8` 260-byte SIMD), Ngân sách RAM & Đường ống AI.

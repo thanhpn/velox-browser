@@ -17,6 +17,7 @@
 | `docs/06-AI-BYOK-AGENT-PROTOCOL.md` | Giao thức `LLMProviderAdapter`, bảng mã lỗi tiếng Việt, PII/Secret Redactor, `WebMCP`, `Differential AXTree` & Safety Gate |
 | `docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md` | Nghiên cứu tối ưu UI (Spatial Budget >= 88%, 3-Snap Sheet), UX (Browse for Me, Inline Lens) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
 | `docs/08-FRONTIER-LABS-SPEC.md` | Kiến trúc 6+1 tính năng đột phá: Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom, AirHud & `velox-mcp` |
+| `docs/09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md` | 5 thuật toán lõi (Bloom L2, Int8 SIMD, FastCDC, FreezeScore, HLC), tối ưu hiệu năng, giảm ~80% RAM và AI runtime |
 
 ## Bản đồ Prototype Thiết kế (`prototypes/`)
 
@@ -28,6 +29,7 @@
 | `prototypes/byok-ai-studio.html` | Quản lý khoá BYOK, Router 4 vai trò, Live PII Redactor, biểu đồ ngân sách đơn sắc, Persona Studio |
 | `prototypes/ecosystem-sync.html` | Cổng tải 5 đích cài đặt (Mac/Win/Linux/iOS/Android APK OTA + SHA-256) & ghép đôi E2EE 24 từ / QR |
 | `prototypes/frontier-labs.html` | Phòng thử nghiệm 6+1 tính năng đột phá (Morph, ChronoGit, Shadow Swarm, Cortex & GhostRoom, AirHud & Local MCP) |
+| `prototypes/perf-memory-lab.html` | Mô phỏng toán học `FreezeScore`, ngân sách RAM (-80%), nén nhị phân Int8 260B và đường ống cắt token AI |
 
 ---
 

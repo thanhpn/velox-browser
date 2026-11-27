@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 9l7 14 7-14h-3.5L16 17.5 12.5 9H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Velox Browser — Phòng Thử Nghiệm Thuật toán, Bộ nhớ &amp; Tối ưu AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <script src="./shared/runtime.js"></script>
+  <style>
+    body {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-4);
+    }
+
+    .panel {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-3);
+    }
+
+    .metric-box {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 112px 1fr 78px;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+
+    .bar-track {
+      height: 16px;
+      background-color: var(--surface-2);
+      border-radius: var(--r-xs);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: var(--r-xs);
+      transition: transform var(--dur-base) var(--ease-out);
+      transform-origin: left center;
+    }
+    .bar-fill.muted {
+      background-color: var(--text-dim);
+      opacity: 0.45;
+    }
+
+    .byte-layout {
+      display: grid;
+      grid-template-columns: 1fr 3fr;
+      gap: var(--sp-2);
+    }
+    .byte-cell {
+      padding: var(--sp-3);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface-3);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--fs-caption);
+    }
+    .score-table th, .score-table td {
+      text-align: left;
+      padding: var(--sp-2) var(--sp-1);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .score-table th { color: var(--text-secondary); }
+
+    .seg {
+      display: inline-flex;
+      background-color: var(--surface-2);
+      padding: 2px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      min-height: 30px;
+      padding: 0 var(--sp-2);
+      border: 0;
+      border-radius: var(--r-xs);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] {
+      background-color: var(--surface-1);
+      color: var(--text-primary);
+      box-shadow: var(--elev-1);
+    }
+
+    @media (max-width: 860px) {
+      body { padding: var(--sp-3); }
+      .grid-2, .metric-grid, .byte-layout { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 92px 1fr 68px; }
+    }
+  </style>
+</head>
+<body>
+  <header style="display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-3); flex-wrap:wrap;">
+    <div>
+      <span class="pill pill-accent">Spec 09 · velox-core Rust Engineering</span>
+      <h1 class="t-display" style="margin-top:var(--sp-1);">Thuật toán, Hiệu năng, Bộ nhớ &amp; Tối ưu AI</h1>
+      <p class="t-body prose-measure" style="color:var(--text-secondary);">
+        Mô phỏng định lượng trực tiếp FreezeScore, nén Vector Int8 260-byte (SIMD NEON/AVX2), Bloom Filter L2 và đường ống cắt 90% Token.
+      </p>
+    </div>
+    <span class="pill pill-success mono">L2 Bloom: &lt;= 40µs · Arena: 0 GC</span>
+  </header>
+
+  <div id="perf-ready" style="display:flex; flex-direction:column; gap:var(--sp-4);">
+    <div class="grid-2">
+      <!-- Module 1: Memory Budget & FreezeScore -->
+      <section class="card panel" aria-labelledby="mem-title">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+          <h2 class="t-title" id="mem-title">1. Ngân sách Bộ nhớ &amp; FreezeScore</h2>
+          <span class="pill pill-success mono" id="mem-save-badge">Tiết kiệm ~80% RAM</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:var(--sp-3);">
+          <div>
+            <label class="t-label" for="sl-total-tabs">Tổng số Tab mở: <span class="mono" id="val-total-tabs">30 tab</span></label>
+            <input id="sl-total-tabs" type="range" min="10" max="100" step="5" value="30" style="width:100%;" />
+          </div>
+          <div>
+            <label class="t-label" for="sl-active-tabs">Số Tab làm việc tích cực: <span class="mono" id="val-active-tabs">4 tab</span></label>
+            <input id="sl-active-tabs" type="range" min="2" max="10" step="1" value="4" style="width:100%;" />
+          </div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric-box">
+            <span class="t-caption">Trình duyệt thường</span>
+            <span class="t-title mono" id="ram-legacy">4,650 MB</span>
+            <span class="t-caption">~150 MB/tab + 150 MB core</span>
+          </div>
+          <div class="metric-box" style="border-color:var(--accent-border);">
+            <span class="t-caption">Velox Browser</span>
+            <span class="t-title mono" style="color:var(--accent-text);" id="ram-velox">636 MB</span>
+            <span class="t-caption" id="ram-breakdown">4 Active + 26 Stubs (1.2 MB)</span>
+          </div>
+        </div>
+
+        <div class="bar-wrap" aria-label="So sánh RAM trực quan">
+          <div class="bar-row">
+            <span class="t-caption">Truyền thống</span>
+            <div class="bar-track"><div class="bar-fill muted" id="bar-legacy" style="width:100%;"></div></div>
+            <span class="t-caption mono" id="lbl-legacy">4,650 MB</span>
+          </div>
+          <div class="bar-row">
+            <span class="t-caption">Velox Core</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-velox" style="width:14%;"></div></div>
+            <span class="t-caption mono" id="lbl-velox">636 MB</span>
+          </div>
+        </div>
+
+        <table class="score-table" aria-label="Bảng chấm điểm FreezeScore">
+          <thead>
+            <tr><th>Tab mẫu</th><th>RAM</th><th>GuardMask</th><th>FreezeScore</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Google Meet Call</td><td class="mono">310 MB</td><td class="mono">0x02 (WebRTC)</td><td><span class="pill pill-success">Khoá sống</span></td></tr>
+            <tr><td>Báo tin tức (28 phút)</td><td class="mono">420 MB</td><td class="mono">0x00</td><td><span class="pill pill-warning mono">842.0 · Ngủ</span></td></tr>
+            <tr><td>Docs API (vừa xem)</td><td class="mono">115 MB</td><td class="mono">0x00</td><td><span class="pill mono">31.4 · Giữ</span></td></tr>
+            <tr><td>Form đơn hàng nháp</td><td class="mono">145 MB</td><td class="mono">0x04 (DirtyForm)</td><td><span class="pill pill-success">Khoá sống</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Module 2: Binary Int8 Vector & FastCDC CAS -->
+      <section class="card panel" aria-labelledby="vec-title">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+          <h2 class="t-title" id="vec-title">2. Nén Vector Int8 &amp; FastCDC CAS</h2>
+          <span class="pill pill-accent mono">260 bytes / trang</span>
+        </div>
+
+        <div>
+          <label class="t-label" for="sl-pages">Quy mô Kho Lịch sử Ngữ nghĩa: <span class="mono" id="val-pages">50,000 trang</span></label>
+          <input id="sl-pages" type="range" min="5000" max="100000" step="5000" value="50000" style="width:100%;" />
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric-box">
+            <span class="t-caption">Float32 1536-dim chuẩn</span>
+            <span class="t-title mono" id="vec-f32">307.2 MB</span>
+            <span class="t-caption">6,144 B/trang (+ HNSW RAM)</span>
+          </div>
+          <div class="metric-box" style="border-color:var(--accent-border);">
+            <span class="t-caption">Velox Int8 256-dim</span>
+            <span class="t-title mono" style="color:var(--accent-text);" id="vec-i8">13.0 MB</span>
+            <span class="t-caption" id="vec-simd">Quét SIMD NEON/AVX2: ~1.5 ms</span>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:var(--sp-2);">
+          <span class="t-label">Cấu trúc Nhị phân 260 Bytes Cố định (0 JSON overhead)</span>
+          <div class="byte-layout">
+            <div class="byte-cell">
+              <span class="t-caption mono">[0..3] · 4 B</span>
+              <span class="t-label">scale_f32 (LE)</span>
+              <span class="t-caption">max(|v|) / 127</span>
+            </div>
+            <div class="byte-cell" style="border-color:var(--accent-border); background:var(--accent-soft);">
+              <span class="t-caption mono">[4..259] · 256 B</span>
+              <span class="t-label">q_vec[256] (int8)</span>
+              <span class="t-caption">16 chu kỳ lệnh ARM NEON vdotq_s32 / AVX2</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:var(--sp-3); background:var(--surface-3); display:flex; flex-direction:column; gap:4px;">
+          <span class="t-label">FastCDC (8 KB) + BLAKE3 (&gt;4 GB/s) + Zstd Dict 64 KB</span>
+          <span class="t-caption">Sửa 1 đoạn trong trang 200 KB chỉ ghi thêm 1 chunk 8 KB; 24 chunk còn lại tham chiếu cũ (0 byte).</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Module 3: 3-Tier Context Pruning & Frame-Aligned SSE -->
+    <section class="card panel" aria-labelledby="ai-pipe-title">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+        <div>
+          <h2 class="t-title" id="ai-pipe-title">3. Đường ống Nén Ngữ cảnh 3 Tầng &amp; Frame-Aligned 120Hz SSE</h2>
+          <p class="t-caption">Chấm điểm Heading-Chunk bằng BM25 + Int8 tại máy (3ms), gom luồng SSE về 1 nhịp render/khung hình</p>
+        </div>
+        <div class="seg" role="group" aria-label="Chọn cỡ trang tài liệu">
+          <button type="button" data-doc-size="5000" aria-pressed="false">5,000 từ</button>
+          <button type="button" data-doc-size="15000" aria-pressed="true">15,000 từ</button>
+          <button type="button" data-doc-size="30000" aria-pressed="false">30,000 từ</button>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-row">
+          <span class="t-caption">1. Raw HTML</span>
+          <div class="bar-track"><div class="bar-fill muted" style="width:100%;"></div></div>
+          <span class="t-caption mono" id="pipe-raw">~135,000 tok</span>
+        </div>
+        <div class="bar-row">
+          <span class="t-caption">2. Clean AXTree</span>
+          <div class="bar-track"><div class="bar-fill muted" id="pipe-ax-bar" style="width:19%;"></div></div>
+          <span class="t-caption mono" id="pipe-ax">~22,500 tok</span>
+        </div>
+        <div class="bar-row">
+          <span class="t-caption">3. BM25 Pruned</span>
+          <div class="bar-track"><div class="bar-fill" id="pipe-pruned-bar" style="width:4%;"></div></div>
+          <span class="t-caption mono" id="pipe-pruned">~3,400 tok</span>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-box">
+          <span class="t-caption">Gom SSE theo nhịp Frame (120Hz)</span>
+          <span class="t-label mono">400 tok/s → 120 flush/s (giảm 70–95% Layout)</span>
+        </div>
+        <div class="metric-box">
+          <span class="t-caption">Suy luận Cục bộ (Q4_K_M + GBNF)</span>
+          <span class="t-label mono">100% WebMCP JSON hợp lệ nhờ Logit Masking</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Loading / Empty / Error states -->
+  <div id="perf-loading" style="display:none; flex-direction:column; gap:var(--sp-3);">
+    <div class="grid-2"><div class="skeleton" style="height:360px;"></div><div class="skeleton" style="height:360px;"></div></div>
+    <div class="skeleton" style="height:220px;"></div>
+  </div>
+  <div id="perf-empty" style="display:none;">
+    <div class="state-box">
+      <h2 class="t-heading">Chưa có dữ liệu đo lường hiệu năng</h2>
+      <p class="t-body">Mở tối thiểu 1 tab và kích hoạt thu thập thông số bộ nhớ từ `velox-core` để xem biểu đồ phân tích.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Nạp bộ thông số mẫu</button>
+    </div>
+  </div>
+  <div id="perf-error" style="display:none;">
+    <div class="state-box state-box-error">
+      <h2 class="t-heading">Không đọc được bộ đếm tiến trình (PERF_SAMPLER_UNAVAILABLE)</h2>
+      <p class="t-body" style="color:inherit;">Cầu nối native FFI đang tạm ngắt hoặc thiếu quyền đọc RSS tiến trình con.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Khởi tạo lại Sampler</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var slTotal = document.getElementById('sl-total-tabs');
+      var slActive = document.getElementById('sl-active-tabs');
+      var slPages = document.getElementById('sl-pages');
+
+      function updateRam() {
+        var total = parseInt(slTotal.value, 10);
+        var active = Math.min(total, parseInt(slActive.value, 10));
+        var frozen = total - active;
+        document.getElementById('val-total-tabs').textContent = total + ' tab';
+        document.getElementById('val-active-tabs').textContent = active + ' tab';
+
+        var legacyMb = total * 150 + 150;
+        var activeMb = active * 102; // -32% via Pre-DOM Network Pruning
+        var stubsMb = (frozen * 48) / 1024;
+        var veloxMb = Math.round(activeMb + stubsMb + 175 + 50);
+        var savedPct = Math.round((1 - veloxMb / legacyMb) * 100);
+
+        document.getElementById('ram-legacy').textContent = legacyMb.toLocaleString('en-US') + ' MB';
+        document.getElementById('ram-velox').textContent = veloxMb.toLocaleString('en-US') + ' MB';
+        document.getElementById('lbl-legacy').textContent = legacyMb.toLocaleString('en-US') + ' MB';
+        document.getElementById('lbl-velox').textContent = veloxMb.toLocaleString('en-US') + ' MB';
+        document.getElementById('ram-breakdown').textContent = active + ' Active + ' + frozen + ' Stubs (' + stubsMb.toFixed(1) + ' MB)';
+        document.getElementById('mem-save-badge').textContent = 'Tiết kiệm ~' + savedPct + '% RAM';
+        document.getElementById('bar-velox').style.width = Math.max(8, Math.round((veloxMb / legacyMb) * 100)) + '%';
+      }
+
+      function updateVec() {
+        var pages = parseInt(slPages.value, 10);
+        document.getElementById('val-pages').textContent = pages.toLocaleString('en-US') + ' trang';
+        var f32Mb = (pages * 6144) / (1024 * 1024);
+        var i8Mb = (pages * 260) / (1024 * 1024);
+        var scanMs = Math.max(0.3, (pages / 100000) * 2.8);
+        document.getElementById('vec-f32').textContent = f32Mb.toFixed(1) + ' MB';
+        document.getElementById('vec-i8').textContent = i8Mb.toFixed(1) + ' MB';
+        document.getElementById('vec-simd').textContent = 'Quét SIMD NEON/AVX2: ~' + scanMs.toFixed(1) + ' ms';
+      }
+
+      function updatePipeline(words) {
+        var rawTok = words * 9;
+        var axTok = Math.round(words * 1.5);
+        var prunedTok = Math.round(Math.min(4800, 1400 + words * 0.13));
+        document.getElementById('pipe-raw').textContent = '~' + rawTok.toLocaleString('en-US') + ' tok';
+        document.getElementById('pipe-ax').textContent = '~' + axTok.toLocaleString('en-US') + ' tok';
+        document.getElementById('pipe-pruned').textContent = '~' + prunedTok.toLocaleString('en-US') + ' tok';
+        document.getElementById('pipe-ax-bar').style.width = Math.max(12, Math.round((axTok / rawTok) * 100)) + '%';
+        document.getElementById('pipe-pruned-bar').style.width = Math.max(4, Math.round((prunedTok / rawTok) * 100)) + '%';
+      }
+
+      document.querySelectorAll('[data-doc-size]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-doc-size]').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+          updatePipeline(parseInt(btn.getAttribute('data-doc-size'), 10));
+        });
+      });
+
+      slTotal.addEventListener('input', updateRam);
+      slActive.addEventListener('input', updateRam);
+      slPages.addEventListener('input', updateVec);
+      updateRam();
+      updateVec();
+      updatePipeline(15000);
+
+      function syncState(state) {
+        document.getElementById('perf-ready').style.display = state.dataState === 'ready' ? 'flex' : 'none';
+        document.getElementById('perf-loading').style.display = state.dataState === 'loading' ? 'flex' : 'none';
+        document.getElementById('perf-empty').style.display = state.dataState === 'empty' ? 'block' : 'none';
+        document.getElementById('perf-error').style.display = state.dataState === 'error' ? 'block' : 'none';
+      }
+      window.addEventListener('velox:statechange', function (ev) { syncState(ev.detail); });
+      syncState(VeloxProto.getState());
+    })();
+  </script>
+</body>
+</html>
