@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use velox_desktop::{Host, HostOptions, NativeView, NativeViewSink};
+use velox_desktop::{Host, HostOptions, NativeLayout, NativeViewSink};
 
 /// Gửi 1 request HTTP/1.1 tối giản, trả (status, body).
 async fn http(base_url: &str, method: &str, path: &str, body: &str) -> (u16, String) {
@@ -32,16 +32,18 @@ async fn start(native: Option<NativeViewSink>) -> (String, velox_desktop::HostHa
 
 #[tokio::test]
 async fn native_views_are_forwarded_to_sink() {
-    let received: Arc<Mutex<Vec<NativeView>>> = Arc::default();
+    let received: Arc<Mutex<Option<NativeLayout>>> = Arc::default();
     let sink_received = received.clone();
-    let sink: NativeViewSink = Arc::new(move |views| *sink_received.lock().unwrap() = views);
+    let sink: NativeViewSink = Arc::new(move |layout| *sink_received.lock().unwrap() = Some(layout));
     let (base, _) = start(Some(sink)).await;
 
-    let body = r#"{"views":[{"tabId":"t1","url":"https://example.com/","x":10,"y":20,"width":300,"height":200}]}"#;
+    let body = r#"{"views":[{"tabId":"t1","url":"https://example.com/","x":10,"y":20,"width":300,"height":200}],"liveTabIds":["t1","t2"]}"#;
     let (status, _) = http(&base, "POST", "/api/native/views", body).await;
 
     assert_eq!(status, 204);
-    let views = received.lock().unwrap().clone();
+    let layout = received.lock().unwrap().clone().unwrap();
+    assert_eq!(layout.live_tab_ids, ["t1", "t2"]);
+    let views = layout.views;
     assert_eq!(views.len(), 1);
     assert_eq!(views[0].tab_id, "t1");
     assert_eq!(views[0].url, "https://example.com/");
@@ -51,7 +53,7 @@ async fn native_views_are_forwarded_to_sink() {
 #[tokio::test]
 async fn native_views_without_native_layer_is_404() {
     let (base, _) = start(None).await;
-    let (status, _) = http(&base, "POST", "/api/native/views", r#"{"views":[]}"#).await;
+    let (status, _) = http(&base, "POST", "/api/native/views", r#"{"views":[],"liveTabIds":[]}"#).await;
     assert_eq!(status, 404);
 }
 
@@ -69,4 +71,17 @@ async fn reported_navigation_updates_tab_in_state() {
     let tab = state["tabs"].as_array().unwrap().iter().find(|t| t["id"] == tab_id.as_str()).unwrap();
     assert_eq!(tab["url"], "https://example.org/page");
     assert_eq!(tab["title"], "Example Page");
+}
+
+#[tokio::test]
+async fn shield_blocks_tracker_requests_and_counts_them() {
+    let (base, handle) = start(None).await;
+    let blocked_count = |body: String| serde_json::from_str::<Value>(&body).unwrap()["blockedRequestsCount"].as_u64().unwrap();
+    let before = blocked_count(http(&base, "GET", "/api/state", "").await.1);
+
+    assert!(handle.should_block_request("https://securepubads.g.doubleclick.net/pixel.js"));
+    assert!(!handle.should_block_request("https://en.wikipedia.org/wiki/Rust_(programming_language)"));
+
+    let after = blocked_count(http(&base, "GET", "/api/state", "").await.1);
+    assert_eq!(after, before + 1);
 }

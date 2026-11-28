@@ -177,10 +177,12 @@ function syncNativeViews() {
         .filter((v) => v && v.width > 0 && v.height > 0);
   // Ô giữ chỗ có thể dịch chỗ mà khung ngoài không đổi cỡ (vd thanh tiêu đề cao lên khi font nạp xong).
   document.querySelectorAll('[data-native-tab]').forEach((node) => nativeResizeWatch.observe(node));
-  const key = JSON.stringify(views);
+  // Tab đã đóng hoặc đóng băng thì Velox.app huỷ trang để giải phóng bộ nhớ.
+  const liveTabIds = state.tabs.filter((t) => !t.is_frozen).map((t) => t.id);
+  const key = JSON.stringify({ views, liveTabIds });
   if (key === lastNativeViews) return;
   lastNativeViews = key;
-  api.call('/api/native/views', 'POST', { views }).catch((err) => showUiError(err));
+  api.call('/api/native/views', 'POST', { views, liveTabIds }).catch((err) => showUiError(err));
 }
 
 function renderLegoBlock(block) {

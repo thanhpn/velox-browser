@@ -25,7 +25,7 @@ velox-browser/
 **Alpha, chưa dùng hằng ngày được.** Đặc tả và prototype đã đủ; phần code mới ở mức lõi có test:
 
 - `velox-core`, `velox-mcp`, `mobile-swift-core`: chạy và có test.
-- Desktop (macOS): `Velox.app` chạy shell UI của `velox-desktop` và hiển thị trang web thật trong tab bằng Chromium nhúng qua CEF (`crates/velox-app`), có chia đôi màn hình. Chưa có: chặn quảng cáo/tracker trong trang thật, đóng/huỷ tab phía native, bản Windows/Linux.
+- Desktop (macOS): `Velox.app` chạy shell UI của `velox-desktop` và hiển thị trang web thật trong tab bằng Chromium nhúng qua CEF (`crates/velox-app`), có chia đôi màn hình; Velox Shield chặn quảng cáo/tracker trong trang thật; tab đóng hoặc đóng băng được huỷ để trả bộ nhớ. Chưa có: bản Windows/Linux, đóng gói phát hành (ký + notarize).
 - iOS / Android: mới có lõi, chưa có app hoàn chỉnh.
 
 Đóng góp (issue, PR) đều được hoan nghênh.

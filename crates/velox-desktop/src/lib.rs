@@ -281,9 +281,9 @@ fn build_router(state: AppState) -> Router {
             let Some(native) = st.native.as_ref() else {
                 return Err(api_err(StatusCode::NOT_FOUND, "NATIVE_UNAVAILABLE", "Shell không chạy trong Velox.app"));
             };
-            let views: Vec<NativeView> = serde_json::from_value(body["views"].clone())
-                .map_err(|e| api_err(StatusCode::BAD_REQUEST, "INVALID_NATIVE_VIEWS", format!("Danh sách vùng web không hợp lệ: {e}")))?;
-            native(views);
+            let layout: NativeLayout = serde_json::from_value(body)
+                .map_err(|e| api_err(StatusCode::BAD_REQUEST, "INVALID_NATIVE_VIEWS", format!("Bố cục vùng web không hợp lệ: {e}")))?;
+            native(layout);
             Ok(StatusCode::NO_CONTENT)
         }))
         .route("/api/omnibox/classify", post(|Json(body): Json<Value>| async move {
@@ -650,8 +650,18 @@ pub struct NativeView {
     pub height: i32,
 }
 
-/// Nhận toàn bộ danh sách vùng web cần hiển thị; tab không có trong danh sách thì ẩn.
-pub type NativeViewSink = Arc<dyn Fn(Vec<NativeView>) + Send + Sync>;
+/// Toàn bộ bố cục web shell muốn lớp native thể hiện.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeLayout {
+    /// Vùng đang hiển thị; tab không có ở đây thì ẩn.
+    pub views: Vec<NativeView>,
+    /// Tab còn sống (chưa đóng, chưa đóng băng); tab khác thì huỷ trang để giải phóng bộ nhớ.
+    pub live_tab_ids: Vec<String>,
+}
+
+/// Nhận bố cục web mới nhất từ shell.
+pub type NativeViewSink = Arc<dyn Fn(NativeLayout) + Send + Sync>;
 
 /// Host đã bind cổng loopback nhưng chưa phục vụ request.
 pub struct Host {
@@ -664,9 +674,20 @@ pub struct Host {
 #[derive(Clone)]
 pub struct HostHandle {
     db: VeloxDatabase,
+    shield: Arc<VeloxShieldEngine>,
+    blocked_requests: Arc<AtomicUsize>,
 }
 
 impl HostHandle {
+    /// Velox Shield quyết định có chặn request của trang (quảng cáo, tracker) không; chặn thì đếm.
+    pub fn should_block_request(&self, url: &str) -> bool {
+        let blocked = self.shield.match_request(url, None).blocked;
+        if blocked {
+            self.blocked_requests.fetch_add(1, Ordering::Relaxed);
+        }
+        blocked
+    }
+
     /// Trang trong tab đã đổi URL hoặc tiêu đề (bấm link, chuyển hướng, trang tự đổi title).
     pub fn report_tab_navigated(&self, tab_id: &str, url: Option<&str>, title: Option<&str>) {
         let tab = self.db.list_tabs_by_space(None).ok().and_then(|tabs| tabs.into_iter().find(|t| t.id == tab_id));
@@ -741,7 +762,11 @@ impl Host {
     }
 
     pub fn handle(&self) -> HostHandle {
-        HostHandle { db: self.state.db.clone() }
+        HostHandle {
+            db: self.state.db.clone(),
+            shield: self.state.shield.clone(),
+            blocked_requests: self.state.blocked_requests.clone(),
+        }
     }
 
     /// Phục vụ tới khi nhận Ctrl+C.

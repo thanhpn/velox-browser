@@ -9,7 +9,7 @@ use cef::*;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use velox_desktop::{HostHandle, NativeView};
+use velox_desktop::{HostHandle, NativeLayout};
 
 static HOST: OnceLock<(String, HostHandle)> = OnceLock::new();
 
@@ -18,9 +18,9 @@ pub fn set_host(base_url: String, handle: HostHandle) {
     let _ = HOST.set((base_url, handle));
 }
 
-/// Gọi từ thread của server: chuyển danh sách vùng web sang thread UI của CEF.
-pub fn post_native_views(views: Vec<NativeView>) {
-    let mut task = ApplyViewsTask::new(views);
+/// Gọi từ thread của server: chuyển bố cục web sang thread UI của CEF.
+pub fn post_native_views(layout: NativeLayout) {
+    let mut task = ApplyLayoutTask::new(layout);
     post_task(ThreadId::UI, Some(&mut task));
 }
 
@@ -53,14 +53,25 @@ pub fn close_all_browsers() {
     }
 }
 
-/// Hiện đúng các tab shell yêu cầu tại toạ độ của chúng; ẩn các tab còn lại.
-fn apply_views(views: Vec<NativeView>) {
+/// Hiện đúng các tab shell yêu cầu tại toạ độ của chúng, ẩn tab khác, huỷ tab đã đóng/đóng băng.
+fn apply_layout(layout: NativeLayout) {
+    let NativeLayout { views, live_tab_ids } = layout;
     let Some(window) = SHELL_WINDOW.with_borrow(|w| w.clone()) else { return };
     // Toạ độ shell tính từ góc vùng nội dung, còn CEF đặt overlay tính từ góc khung cửa sổ
     // (gồm cả thanh tiêu đề) → cộng phần chênh giữa hai góc.
     let (frame, client) = (window.bounds(), window.client_area_bounds_in_screen());
     let origin = Point { x: client.x - frame.x, y: client.y - frame.y };
     TAB_VIEWS.with_borrow_mut(|tabs| {
+        tabs.retain(|tab_id, tab| {
+            let live = live_tab_ids.contains(tab_id);
+            if !live {
+                if let Some(host) = tab.view.browser().and_then(|b| b.host()) {
+                    host.close_browser(1);
+                }
+                tab.overlay.destroy();
+            }
+            live
+        });
         for (tab_id, tab) in tabs.iter() {
             if !views.iter().any(|v| &v.tab_id == tab_id) {
                 tab.overlay.set_visible(0);
@@ -103,13 +114,13 @@ fn create_tab_view(window: &Window, tab_id: &str, url: &str) -> Option<TabView> 
 }
 
 wrap_task! {
-    struct ApplyViewsTask {
-        views: Vec<NativeView>,
+    struct ApplyLayoutTask {
+        layout: NativeLayout,
     }
 
     impl Task {
         fn execute(&self) {
-            apply_views(self.views.clone());
+            apply_layout(self.layout.clone());
         }
     }
 }
@@ -286,6 +297,10 @@ wrap_client! {
             Some(TabDisplayHandler::new(self.tab_id.clone()))
         }
 
+        fn request_handler(&self) -> Option<RequestHandler> {
+            Some(TabRequestHandler::new())
+        }
+
         fn life_span_handler(&self) -> Option<LifeSpanHandler> {
             Some(VeloxLifeSpanHandler::new())
         }
@@ -319,6 +334,44 @@ wrap_display_handler! {
             if let Some((_, host)) = HOST.get() {
                 host.report_tab_navigated(&self.tab_id, None, Some(&title));
             }
+        }
+    }
+}
+
+// Velox Shield: chặn quảng cáo/tracker trong trang của tab (chạy trên thread IO của CEF).
+wrap_request_handler! {
+    struct TabRequestHandler;
+
+    impl RequestHandler {
+        fn resource_request_handler(
+            &self,
+            _browser: Option<&mut Browser>,
+            _frame: Option<&mut Frame>,
+            _request: Option<&mut Request>,
+            _is_navigation: i32,
+            _is_download: i32,
+            _request_initiator: Option<&CefString>,
+            _disable_default_handling: Option<&mut i32>,
+        ) -> Option<ResourceRequestHandler> {
+            Some(ShieldResourceRequestHandler::new())
+        }
+    }
+}
+
+wrap_resource_request_handler! {
+    struct ShieldResourceRequestHandler;
+
+    impl ResourceRequestHandler {
+        fn on_before_resource_load(
+            &self,
+            _browser: Option<&mut Browser>,
+            _frame: Option<&mut Frame>,
+            request: Option<&mut Request>,
+            _callback: Option<&mut Callback>,
+        ) -> ReturnValue {
+            let url = request.map(|r| CefString::from(&r.url()).to_string()).unwrap_or_default();
+            let blocked = HOST.get().is_some_and(|(_, host)| host.should_block_request(&url));
+            if blocked { ReturnValue::CANCEL } else { ReturnValue::CONTINUE }
         }
     }
 }
