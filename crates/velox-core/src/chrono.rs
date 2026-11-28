@@ -116,9 +116,15 @@ impl<'a> ChronoGitEngine<'a> {
         kind: &str,
         captured_at: i64,
     ) -> Result<(String, String, bool, usize), VeloxError> {
-        let chunks = fastcdc_chunk(text_content.as_bytes());
-        let _chunk_count = chunks.len();
-        let digest = blake3::hash(text_content.as_bytes()).to_hex().to_string();
+        let raw_bytes = text_content.as_bytes();
+        let chunks = fastcdc_chunk(raw_bytes);
+        let mut chunk_hasher = blake3::Hasher::new();
+        chunk_hasher.update(&(chunks.len() as u64).to_le_bytes());
+        for (chunk_hash, chunk_bytes) in &chunks {
+            chunk_hasher.update(chunk_hash.as_bytes());
+            chunk_hasher.update(chunk_bytes);
+        }
+        let digest = chunk_hasher.finalize().to_hex().to_string();
         let snap_id = format!("snap_{}", Uuid::new_v4());
 
         let exists: Option<i64> = self.db.with_conn(|conn| {
@@ -261,7 +267,13 @@ impl<'a> ChronoGitEngine<'a> {
             let rows = stmt
                 .query_map(params![space_id], |r| {
                     let json_str: String = r.get(5)?;
-                    let tabs = serde_json::from_str(&json_str).unwrap_or_default();
+                    let tabs = serde_json::from_str(&json_str).map_err(|e| {
+                        rusqlite::Error::FromSqlConversionFailure(
+                            5,
+                            rusqlite::types::Type::Text,
+                            Box::new(e),
+                        )
+                    })?;
                     Ok(SessionBranchRecord {
                         id: r.get(0)?,
                         space_id: r.get(1)?,
@@ -288,7 +300,8 @@ impl<'a> ChronoGitEngine<'a> {
             )
             .map_err(|e| VeloxError::from_code("BRANCH_NOT_FOUND", Some(&e.to_string())))
         })?;
-        let branch_tabs: Vec<SessionBranchTabItem> = serde_json::from_str(&manifest_json).unwrap_or_default();
+        let branch_tabs: Vec<SessionBranchTabItem> = serde_json::from_str(&manifest_json)
+            .map_err(|e| VeloxError::from_code("DB_ERROR", Some(&e.to_string())))?;
 
         self.db.with_conn(|conn| {
             conn.execute(
@@ -310,7 +323,8 @@ impl<'a> ChronoGitEngine<'a> {
                 .map_err(|e| VeloxError::from_code("DB_ERROR", Some(&e.to_string())))
             })?;
             if let Some(pj) = parent_json {
-                let mut merged: Vec<SessionBranchTabItem> = serde_json::from_str(&pj).unwrap_or_default();
+                let mut merged: Vec<SessionBranchTabItem> = serde_json::from_str(&pj)
+                    .map_err(|e| VeloxError::from_code("DB_ERROR", Some(&e.to_string())))?;
                 let seen: HashSet<String> = merged.iter().map(|t| t.url.clone()).collect();
                 for t in branch_tabs {
                     if !seen.contains(&t.url) {

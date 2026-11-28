@@ -1,8 +1,11 @@
+#[path = "../src/host_helpers.rs"]
+mod host_helpers;
 #[path = "../src/safety_gate.rs"]
 mod safety_gate;
 #[path = "../src/seed.rs"]
 mod seed;
 
+use host_helpers::{escape_html_text, resolve_provider_defaults, today_iso_utc, validate_preview_url};
 use safety_gate::AgentSafetyGate;
 use seed::seed_initial_workspace_if_empty;
 use velox_core::db::VeloxDatabase;
@@ -49,4 +52,28 @@ fn desktop_seed_and_safety_gate_panic_stop_audit() {
         })
         .unwrap();
     assert_eq!(aborted_count, 1);
+}
+
+#[test]
+fn host_helpers_provider_routing_date_and_ssrf_guard() {
+    let (anth_url, anth_model) = resolve_provider_defaults("anthropic", None, None).unwrap();
+    assert_eq!(anth_url, "https://api.anthropic.com");
+    assert!(anth_model.contains("claude"));
+
+    let (gem_url, gem_model) = resolve_provider_defaults("gemini", None, None).unwrap();
+    assert!(gem_url.contains("generativelanguage.googleapis.com"));
+    assert!(gem_model.contains("gemini"));
+
+    assert!(resolve_provider_defaults("custom", Some("http://evil.local"), None).is_err());
+
+    let today = today_iso_utc();
+    assert_eq!(today.len(), 10);
+    assert_eq!(&today[4..5], "-");
+    assert_eq!(&today[7..8], "-");
+
+    assert!(validate_preview_url("http://127.0.0.1:41234/sandbox/pricing", "http://127.0.0.1:41234").is_ok());
+    assert!(validate_preview_url("https://developer.mozilla.org/vi/", "http://127.0.0.1:41234").is_ok());
+    assert!(validate_preview_url("http://169.254.169.254/latest/meta-data", "http://127.0.0.1:41234").is_err());
+    assert!(validate_preview_url("file:///etc/passwd", "http://127.0.0.1:41234").is_err());
+    assert_eq!(escape_html_text("<script>\"a\"</script>"), "&lt;script&gt;&quot;a&quot;&lt;/script&gt;");
 }

@@ -22,7 +22,7 @@
 
         <form id="omnibox-form" class="dynamic-island-omnibox">
           <span id="intent-badge" class="pill pill-accent">URL</span>
-          <label for="velox-omnibox-input" style="position:absolute;left:-9999px">Thanh địa chỉ và lệnh ý định</label>
+          <label for="velox-omnibox-input" class="sr-only">Thanh địa chỉ và lệnh ý định</label>
           <input id="velox-omnibox-input" class="omnibox-input mono" autocomplete="off" placeholder="Nhập URL, phép tính, lệnh >, @tabs..." />
           <span id="instant-answer-pill" class="pill pill-success mono hidden"></span>
           <span id="shield-stat-pill" class="pill pill-success mono">🛡 0 chặn · 0% RAM</span>
@@ -47,7 +47,7 @@
           <div id="space-list" class="space-list"></div>
           <div id="tab-list" class="tab-list"></div>
 
-          <div style="display:grid;gap:var(--sp-2);border-top:1px solid var(--border-subtle);padding-top:var(--sp-2)">
+          <div class="rail-footer">
             <div class="form-field">
               <label for="shell-theme-select" class="t-caption">Nền giao diện</label>
               <select id="shell-theme-select" class="form-input">
@@ -56,7 +56,7 @@
                 <option value="dark">Tối</option>
               </select>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-1)">
+            <div class="grid-2col">
               <div class="form-field">
                 <label for="shell-persona-select" class="t-caption">Chế độ</label>
                 <select id="shell-persona-select" class="form-input">
@@ -71,7 +71,7 @@
                 <label for="shell-font-select" class="t-caption">Cỡ chữ</label>
                 <select id="shell-font-select" class="form-input">
                   <option value="md">100%</option>
-                  <option value="lg">112%</option>
+                  <option value="lg">115%</option>
                   <option value="xl">125%</option>
                 </select>
               </div>
@@ -81,7 +81,7 @@
 
         <main class="velox-stage">
           <div class="stage-persona-bar">
-            <div style="display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+            <div class="row-wrap">
               <span id="stage-persona-badge" class="pill pill-accent">Chế độ: dev</span>
               <span id="stage-partition-label" class="t-caption mono"></span>
               <span id="phishing-alert-badge" class="pill pill-danger hidden"></span>
@@ -92,12 +92,19 @@
             </div>
           </div>
 
+          <div id="ui-error-banner" class="state-box state-box-error hidden" role="alert">
+            <div id="ui-error-msg" class="t-label"></div>
+            <div class="velox-nav-group">
+              <button id="btn-ui-retry" type="button" class="btn btn-primary">Thử lại</button>
+              <button id="btn-ui-dismiss-err" type="button" class="btn">Ẩn cảnh báo</button>
+            </div>
+          </div>
           <div id="persona-result-card" class="card hidden"></div>
           <div id="split-grid" class="split-grid split-single"></div>
         </main>
 
         <aside id="velox-copilot" class="velox-copilot" aria-label="Velox AI Copilot">
-          <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="row-between">
             <h2 class="t-heading">Velox Copilot AI</h2>
             <span id="ollama-badge" class="pill pill-accent mono">Ollama Check</span>
           </div>
@@ -113,7 +120,7 @@
 
           <div id="safety-gate-box" class="state-box state-box-error hidden" role="alertdialog" aria-label="Cổng Phanh An Toàn">
             <div class="t-label">Safety Gate: Chờ xác nhận</div>
-            <p id="safety-gate-msg" class="t-caption" style="color:inherit;margin:0"></p>
+            <p id="safety-gate-msg" class="t-caption no-margin"></p>
             <div class="velox-nav-group">
               <button id="btn-approve-gate" type="button" class="btn btn-danger">Xác nhận gửi đơn hàng</button>
               <button id="btn-reject-gate" type="button" class="btn">Từ chối & giữ nguyên</button>
@@ -124,8 +131,8 @@
 
           <form id="copilot-form" class="form-field">
             <label for="copilot-prompt-input" class="form-label">Hỏi AI về trang hiện tại</label>
-            <div style="display:flex;gap:var(--sp-2)">
-              <input id="copilot-prompt-input" class="form-input" style="flex:1" placeholder="Nhập câu hỏi hoặc @tabs..." />
+            <div class="row-gap">
+              <input id="copilot-prompt-input" class="form-input flex-1" placeholder="Nhập câu hỏi hoặc @tabs..." />
               <button id="btn-copilot-send" type="submit" class="btn btn-primary">Gửi câu hỏi</button>
             </div>
           </form>
@@ -135,7 +142,7 @@
 
     <!-- Glance Preview Overlay -->
     <div id="glance-overlay" class="glance-overlay hidden" role="dialog" aria-label="Glance Preview">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2)">
+      <div class="row-between">
         <div>
           <strong id="glance-title" class="t-heading">Glance Preview</strong>
           <div id="glance-tldr" class="t-caption"></div>

@@ -106,7 +106,7 @@ pub fn sanitize_html_to_clean_text(raw_html: &str) -> String {
 
     let bytes = no_comments.as_bytes();
     let mut out = String::with_capacity(bytes.len() / 2 + 16);
-    let mut skip_stack: Vec<String> = Vec::new();
+    let mut skip_stack: bumpalo::collections::Vec<'_, &str> = bumpalo::collections::Vec::new_in(&arena);
     let mut i = 0usize;
 
     while i < bytes.len() {
@@ -125,7 +125,7 @@ pub fn sanitize_html_to_clean_text(raw_html: &str) -> String {
                 let attrs_lower = trimmed.to_ascii_lowercase();
 
                 if is_closing {
-                    if let Some(pos) = skip_stack.iter().rposition(|t| t == &tag_name) {
+                    if let Some(pos) = skip_stack.iter().rposition(|t| *t == tag_name) {
                         skip_stack.truncate(pos);
                     } else if skip_stack.is_empty()
                         && matches!(tag_name.as_str(), "h1" | "h2" | "h3" | "p" | "div" | "li" | "tr")
@@ -138,7 +138,7 @@ pub fn sanitize_html_to_clean_text(raw_html: &str) -> String {
                         "script" | "style" | "noscript" | "template" | "svg"
                     );
                     if is_drop_tag || !skip_stack.is_empty() || has_invisible_inline_style(&attrs_lower) {
-                        skip_stack.push(tag_name);
+                        skip_stack.push(arena.alloc_str(&tag_name));
                     } else if matches!(tag_name.as_str(), "h1" | "h2" | "h3") {
                         let hashes = match tag_name.as_str() {
                             "h1" => "# ",

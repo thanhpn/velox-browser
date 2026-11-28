@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -172,7 +173,8 @@ impl VeloxMcpServer {
                         { "name": "velox.read_clean_page", "description": "Đọc nội dung sạch của tab (đã lọc DOM ẩn và che PII)." },
                         { "name": "velox.search_memory", "description": "Tìm kiếm lai FTS5 + Int8 Vector trong không gian được cấp quyền." },
                         { "name": "velox.diff_snapshots", "description": "Chạy Myers Diff so sánh 2 bản chụp ChronoGit." },
-                        { "name": "velox.create_branch", "description": "Tạo nhánh phiên làm việc Session Branching DAG." }
+                        { "name": "velox.create_branch", "description": "Tạo nhánh phiên làm việc Session Branching DAG." },
+                        { "name": "velox.shadow_research", "description": "Tổng hợp đọc sạch nhiều tab trong Space (yêu cầu quyền allow_shadow_swarm)." }
                     ]
                 })),
                 error: None,
@@ -183,15 +185,28 @@ impl VeloxMcpServer {
             let params_val = req.params.as_ref().unwrap_or(&Value::Null);
             let tool = params_val["name"].as_str().unwrap_or("");
             let args = &params_val["arguments"];
-            match self.execute_tool(tool, args, &allowed_spaces) {
-                Ok(payload) => McpJsonRpcResponse {
-                    jsonrpc: "2.0".to_string(),
-                    id: req_id,
-                    result: Some(json!({
-                        "content": [{ "type": "text", "text": serde_json::to_string(&payload).unwrap_or_default() }]
-                    })),
-                    error: None,
-                },
+            match self.execute_tool(tool, args, &allowed_spaces, grant.allow_shadow_swarm == 1) {
+                Ok(payload) => {
+                    let called_at = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .map(|d| d.as_millis() as i64)
+                        .unwrap_or(0);
+                    let _ = self.db.with_conn(|conn| {
+                        conn.execute(
+                            "UPDATE mcp_client_grants SET last_called_at=?2 WHERE client_id=?1",
+                            params![client_id, called_at],
+                        )
+                        .map_err(|e| velox_core::error::VeloxError::from_code("DB_ERROR", Some(&e.to_string())))
+                    });
+                    McpJsonRpcResponse {
+                        jsonrpc: "2.0".to_string(),
+                        id: req_id,
+                        result: Some(json!({
+                            "content": [{ "type": "text", "text": serde_json::to_string(&payload).unwrap_or_default() }]
+                        })),
+                        error: None,
+                    }
+                }
                 Err(msg) => err_resp(req_id, -32002, &msg),
             }
         } else {
@@ -204,6 +219,7 @@ impl VeloxMcpServer {
         tool: &str,
         args: &Value,
         allowed_spaces: &HashSet<String>,
+        allow_shadow_swarm: bool,
     ) -> Result<Value, String> {
         match tool {
             "velox.list_tabs" => {
@@ -369,6 +385,38 @@ impl VeloxMcpServer {
                     .create_branch(space_id, branch_name, None, &tabs, 0)
                     .map_err(|e| e.to_string())?;
                 serde_json::to_value(br).map_err(|e| e.to_string())
+            }
+            "velox.shadow_research" => {
+                if !allow_shadow_swarm {
+                    return Err("MCP_SHADOW_DENIED: Client chưa được cấp quyền shadow_research.".into());
+                }
+                let space_id = args["spaceId"].as_str().unwrap_or("");
+                if !allowed_spaces.contains(space_id) {
+                    return Err(format!("MCP_SPACE_DENIED: Space {space_id} bị khoá."));
+                }
+                let tabs = self.db.list_tabs_by_space(Some(space_id)).map_err(|e| e.to_string())?;
+                let mut digests = Vec::new();
+                for t in tabs.into_iter().filter(|t| t.is_frozen == 0).take(5) {
+                    if self.db.is_domain_ai_excluded(&t.url).unwrap_or(true) {
+                        continue;
+                    }
+                    let raw = self
+                        .page_provider
+                        .as_ref()
+                        .and_then(|p| p.get_html_or_text(&t.id))
+                        .or(t.cached_summary.clone())
+                        .unwrap_or_else(|| t.title.clone());
+                    let clean = sanitize_html_to_clean_text(&raw);
+                    let red = redact_sensitive_text(&clean, true);
+                    digests.push(json!({
+                        "tabId": t.id,
+                        "url": t.url,
+                        "title": t.title,
+                        "cleanExcerpt": red.redacted_text.chars().take(400).collect::<String>(),
+                        "redactedCount": red.redacted_count
+                    }));
+                }
+                Ok(json!({ "spaceId": space_id, "digests": digests }))
             }
             _ => Err(format!("Unknown tool: {tool}")),
         }

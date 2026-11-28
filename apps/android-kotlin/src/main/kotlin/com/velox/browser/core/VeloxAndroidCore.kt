@@ -134,6 +134,29 @@ class AndroidHybridLogicalClock(deviceId: String, private var wallMs: Long = Sys
         }
         return "%012x:%04x:%s".format(wallMs, counter, deviceHash)
     }
+
+    fun receive(remoteHlc: String, nowMs: Long = System.currentTimeMillis()): String {
+        val parts = remoteHlc.split(':')
+        val remoteWall = parts.getOrNull(0)?.toLongOrNull(16) ?: 0L
+        val remoteCounter = parts.getOrNull(1)?.toIntOrNull(16) ?: 0
+        val maxWall = max(nowMs, max(wallMs, remoteWall))
+        if (maxWall > wallMs && maxWall > remoteWall) {
+            wallMs = maxWall
+            counter = 0
+        } else if (maxWall == wallMs && maxWall == remoteWall) {
+            counter = max(counter, remoteCounter) + 1
+        } else if (maxWall == remoteWall) {
+            wallMs = remoteWall
+            counter = remoteCounter + 1
+        } else {
+            counter += 1
+        }
+        if (counter > 0xffff) {
+            wallMs += 1
+            counter = 0
+        }
+        return "%012x:%04x:%s".format(wallMs, counter, deviceHash)
+    }
 }
 
 object AndroidInt8VectorEngine {

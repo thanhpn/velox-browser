@@ -16,10 +16,11 @@ final class VeloxMobileCoreTests: XCTestCase {
         XCTAssertTrue(PrivacyFirewall.passesLuhnCheck("4111111111111111"))
         XCTAssertFalse(PrivacyFirewall.passesLuhnCheck("4111111111111112"))
 
-        let sample = "Key sk-proj-1234567890abcdefghij123456 card 4111-1111-1111-1111 phone 0912345678"
+        let sample = "Key sk-proj-1234567890abcdefghij123456\nAPI_SECRET=super_secret_token\ncard 4111-1111-1111-1111 phone 0912345678"
         let res = PrivacyFirewall.redactSensitiveText(sample)
-        XCTAssertEqual(res.redactedCount, 3)
+        XCTAssertEqual(res.redactedCount, 4)
         XCTAssertTrue(res.redactedText.contains("[REDACTED_SECRET_#1]"))
+        XCTAssertTrue(res.redactedText.contains("API_SECRET=[REDACTED_ENV_#2]"))
         XCTAssertTrue(res.redactedText.contains("[REDACTED_CARD_#1]"))
         XCTAssertTrue(res.redactedText.contains("[REDACTED_PHONE_#1]"))
     }

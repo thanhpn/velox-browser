@@ -96,6 +96,17 @@ public enum PrivacyFirewall {
             }
         }
 
+        if let envRegex = try? NSRegularExpression(pattern: "([A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|DSN))\\s*=\\s*\\S+", options: [.anchorsMatchLines]) {
+            let matches = envRegex.matches(in: text, range: NSRange(text.startIndex..., in: text))
+            for match in matches.reversed() {
+                guard let fullRange = Range(match.range, in: text),
+                      let keyRange = Range(match.range(at: 1), in: text) else { continue }
+                secretCount += 1
+                let keyName = String(text[keyRange])
+                text.replaceSubrange(fullRange, with: "\(keyName)=[REDACTED_ENV_#\(secretCount)]")
+            }
+        }
+
         if let cardRegex = try? NSRegularExpression(pattern: "\\b(?:\\d[ -]?){13,19}\\b") {
             let matches = cardRegex.matches(in: text, range: NSRange(text.startIndex..., in: text))
             for match in matches.reversed() {

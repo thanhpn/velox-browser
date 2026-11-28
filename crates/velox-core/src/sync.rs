@@ -87,7 +87,7 @@ pub fn derive_sync_keys_argon2id(
         .map(|w| w.trim().to_ascii_lowercase())
         .collect::<Vec<_>>()
         .join(" ");
-    let params = Params::new(m_cost_kib, 2, 1, Some(32))
+    let params = Params::new(m_cost_kib, 3, 4, Some(32))
         .map_err(|_| VeloxError::from_code("SYNC_DECRYPT_FAILED", None))?;
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
     let mut master_key = [0u8; 32];

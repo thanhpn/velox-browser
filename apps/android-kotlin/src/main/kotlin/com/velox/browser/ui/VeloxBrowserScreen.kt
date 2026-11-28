@@ -29,7 +29,7 @@ private object VeloxDimens {
     val sp8 = 8.dp
     val sp12 = 12.dp
     val sp16 = 16.dp
-    val sp32 = 32.dp
+    val sp48 = 48.dp
     val radiusMd = 12.dp
     val radiusXl = 24.dp
 }
@@ -43,6 +43,7 @@ enum class AndroidLoadState { READY, LOADING, ERROR }
 fun VeloxBrowserScreen(
     activeSpaceId: String,
     initialUrl: String,
+    isAiBusy: Boolean = false,
     onAskAi: (String, String) -> Unit
 ) {
     var omniboxText by remember { mutableStateOf(initialUrl) }
@@ -53,7 +54,6 @@ fun VeloxBrowserScreen(
     var glanceUrl by remember { mutableStateOf<String?>(null) }
     var loadState by remember { mutableStateOf(AndroidLoadState.LOADING) }
     var containerError by remember { mutableStateOf<String?>(null) }
-    var busyAi by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
@@ -129,7 +129,7 @@ fun VeloxBrowserScreen(
         ) {
             if (isCompactPill) {
                 Row(
-                    modifier = Modifier.height(VeloxDimens.sp32).padding(horizontal = VeloxDimens.sp12),
+                    modifier = Modifier.height(VeloxDimens.sp48).padding(horizontal = VeloxDimens.sp12),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -203,13 +203,9 @@ fun VeloxBrowserScreen(
                     Text("Velox Copilot ($activeSpaceId)", style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(VeloxDimens.sp8)) {
                         Button(
-                            enabled = !busyAi,
-                            onClick = {
-                                busyAi = true
-                                onAskAi("Tóm tắt 3 ý chính", currentUrl)
-                                busyAi = false
-                            }
-                        ) { Text("Tóm tắt 3 ý") }
+                            enabled = !isAiBusy,
+                            onClick = { onAskAi("Tóm tắt 3 ý chính", currentUrl) }
+                        ) { Text(if (isAiBusy) "Đang xử lý..." else "Tóm tắt 3 ý") }
                         OutlinedButton(onClick = { copilotSnap = AndroidCopilotSnap.EXPANDED_92 }) {
                             Text("Mở rộng 92%")
                         }
