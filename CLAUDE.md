@@ -21,13 +21,14 @@
 | `docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md` | Spatial Canvas (Semantic Zoom), Fluid Island + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Anticipatory Raycast |
 | `docs/11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md` | Đối chiếu 14 trục kỹ thuật giữa Chrome, Arc, Dia, Zen Browser và ma trận truy vết triển khai Velox |
 
-## Bản đồ Mã nguồn Triển khai (`packages/`, `apps/`)
+## Bản đồ Mã nguồn Triển khai (`crates/`, `packages/`, `apps/`, `chromium-patches/`)
 
-| Gói / Ứng dụng | Vai trò |
+| Thành phần | Vai trò |
 |---|---|
-| `packages/velox-core` | Lõi nghiệp vụ TypeScript + SQLite WAL (`node:sqlite` + FTS5) + Shield L2 Bloom + Privacy 4-Layer + Int8 RRF + FreezeScore + ChronoGit + BYOK/Ollama Router + E2EE CRDT |
-| `packages/velox-mcp` | Local MCP Server JSON-RPC 2.0 có phân quyền Space và lọc Exclusion List |
-| `apps/desktop` | Ứng dụng trình duyệt Desktop Chromium thật (`Electron` `BaseWindow` + `WebContentsView` + React 19 + Keychain `safeStorage` + Glance + Split-4 + Hover Compact + Safety Gate) |
+| `crates/velox-core` | Lõi 100% Rust (`rusqlite` WAL+FTS5, `blake3`+`zstd` ChronoGit, `argon2`+`XChaCha20-Poly1305`+`X25519`+`HLC`, L2 Bloom Adblock `256 KB`, 4-Layer Privacy `bumpalo`, `Int8` 260B RRF, `FreezeScore`, BYOK/Ollama Router, C-ABI FFI) |
+| `crates/velox-mcp` | Local MCP Server JSON-RPC 2.0 bằng Rust thuần có kiểm soát Space Grant & Exclusion List |
+| `crates/velox-desktop` | Host Rust Desktop điều khiển nhân Chromium (`CEF Chrome Runtime` / CDP `Fetch.enable`) + shell UI Token khép kín (0% Node.js, 0% Electron) |
+| `chromium-patches` | Cầu nối `BUILD.gn` + C++ `velox_core_ffi.h` nhúng thẳng `libvelox_core.a` vào cây nguồn `chromium/src` |
 | `packages/mobile-swift-core` | Gói lõi Swift 6 chạy thật (`swift test`) cho iOS/macOS (`WKContentRuleList`, Redactor, Int8 Vector, HLC, 1-Thumb/3-Snap/Glance) |
 | `apps/android-kotlin` | Lõi Kotlin + Jetpack Compose (`AndroidX WebKit ProfileStore`, Adblock Interceptor, Direct APK SHA-256, 1-Thumb UI) |
 

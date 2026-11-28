@@ -36,12 +36,10 @@ velox-browser/
 | 10 | [10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md](docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md) | Đặc tả Spatial Canvas (Semantic Zoom), Đảo Biến Hình + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Đọc vị Quỹ đạo |
 | 11 | [11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md](docs/11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md) | Đối chiếu 14 trục Chrome, Arc, Dia, Zen Browser → thiết kế lợi thế vượt trội & ma trận truy vết mã nguồn Velox |
 
-### Lệnh Chạy & Kiểm thử Mã nguồn Thực thi (`pnpm` + `swift test`)
+### Lệnh Chạy & Kiểm thử Mã nguồn Thực thi (`cargo test` + `swift test`)
 ```bash
-pnpm install
-pnpm typecheck
-pnpm test
-pnpm --filter @velox/desktop build && pnpm smoke:desktop
+cargo test --workspace
+cargo run -p velox-desktop
 cd packages/mobile-swift-core && swift test
 ```
 

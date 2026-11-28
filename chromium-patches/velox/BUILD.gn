@@ -1,0 +1,25 @@
+# Chromium GN build integration linking crates/velox-core staticlib into Chromium Network & Omnibox
+
+source_set("velox_core_bridge") {
+  sources = [
+    "browser/velox_core_ffi.h",
+    "browser/velox_network_delegate.cc",
+  ]
+
+  deps = [
+    "//base",
+    "//net",
+    "//url",
+  ]
+
+  libs = [
+    rebase_path("../../target/release/libvelox_core.a", root_build_dir),
+  ]
+
+  if (is_mac) {
+    frameworks = [
+      "Security.framework",
+      "CoreFoundation.framework",
+    ]
+  }
+}

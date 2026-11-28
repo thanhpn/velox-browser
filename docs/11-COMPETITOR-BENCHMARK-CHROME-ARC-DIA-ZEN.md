@@ -8,7 +8,7 @@ Tài liệu phân tích sâu kiến trúc, điểm mạnh và điểm nghẽn th
 
 | # | Trục Đánh giá | Google Chrome | Arc Browser | Dia | Zen Browser | **Velox Browser (Lợi thế Thực thi)** |
 |---|---|---|---|---|---|---|
-| **1** | **Nhân kết xuất & Tương thích Web** | Blink + V8 chuẩn công nghiệp | Blink + V8 | Blink + V8 | Gecko (thiếu một số API WebGPU/WebSerial/Ext Chrome) | **Chromium (`WebContentsView` sandbox)** giữ 100% tương thích Web/DevTools |
+| **1** | **Nhân kết xuất & Tương thích Web** | Blink + V8 chuẩn công nghiệp | Blink + V8 | Blink + V8 | Gecko (thiếu một số API WebGPU/WebSerial/Ext Chrome) | **Nhân Chromium (`CEF Chrome Runtime` / CDP) + Lõi Rust C-ABI (`libvelox_core.a`)** giữ 100% tương thích Web/Extensions MV3, **0% Electron/Node** |
 | **2** | **RAM 30 Tab thực tế** | ~4,200–4,800 MB | ~4,500+ MB (ngốn RAM, nặng GPU) | ~3,000+ MB | ~2,600 MB (Tab Unloader tốt) | **~640–910 MB (-80%)** nhờ Pre-DOM Network Adblock + 2-Stage `FreezeScore` Hibernation |
 | **3** | **Tự do Tài khoản & Telemetry** | Gắn Google Account, telemetry sâu | Bắt buộc tạo tài khoản Arc Cloud | Bắt buộc tài khoản Dia Cloud | Không ép đăng nhập | **0 bắt buộc đăng nhập**, Sync E2EE 24 từ BIP-39 + QR X25519 + `ChaCha20-Poly1305` |
 | **4** | **Global Essentials + Pinned Tabs** | Chỉ có Pinned tab cơ bản | Khai sinh Essentials dùng chung mọi Space | Tối giản hoá, bỏ bớt tổ chức Space | Essentials + Workspace tốt | **Global Essentials (`2×2/4` ô bền vững)** tách bạch khỏi Pinned & Today Tabs theo Space |
@@ -36,14 +36,14 @@ Tài liệu phân tích sâu kiến trúc, điểm mạnh và điểm nghẽn th
 
 | Tính năng Vượt trội | Module / File Triển khai Chính | Bài kiểm thử Xác minh |
 |---|---|---|
-| L2 Bloom Adblock (`256 KB`) + Tracking Stripper + Anti-Phishing + `WKContentRuleList` | `packages/velox-core/src/shield/adblock.ts` | `packages/velox-core/test/shield.test.ts` |
-| SQLite WAL + FTS5 (`unicode61`) + `global_essentials` + Atomic `micro_usd` Ledger | `packages/velox-core/src/db/schema.ts`, `database.ts` | `packages/velox-core/test/database.test.ts` |
-| Tường lửa 4 lớp (DOM Sanitizer, Luhn/Secret Redactor, Session Nonce, Cross-Origin Guard) | `packages/velox-core/src/privacy/redactor.ts` | `packages/velox-core/test/redactor.test.ts` |
-| `Int8` 260B Vector Quantizer + `Hybrid RRF (k=60)` | `packages/velox-core/src/memory/vector-rrf.ts` | `packages/velox-core/test/vector-rrf.test.ts` |
-| `FreezeScore` + 6-bit `GuardMask` + `AnticipatoryRaycaster` | `packages/velox-core/src/tabs/freeze-score.ts` | `packages/velox-core/test/freeze-score.test.ts` |
-| ChronoGit (FastCDC Rolling Hash + CAS + Myers Diff + Session Branch DAG) | `packages/velox-core/src/chrono/chronogit.ts` | `packages/velox-core/test/chronogit.test.ts` |
-| Omnibox Intent `<15ms`, 3-Tier Context Pruner, Prefix Cache, Lego UI Validator, BYOK + Ollama Router | `packages/velox-core/src/ai/*.ts` | `packages/velox-core/test/ai-router.test.ts` |
-| Zero-Knowledge E2EE (`24 từ`, `scrypt`+`HKDF`, `ChaCha20-Poly1305`, QR `180s`, 96-bit `HLC`) | `packages/velox-core/src/sync/e2ee-crdt.ts` | `packages/velox-core/test/sync-e2ee.test.ts` |
-| Local MCP Server JSON-RPC 2.0 (`velox-mcp`) có kiểm soát Space & Exclusion List | `packages/velox-mcp/src/server.ts` | `packages/velox-mcp/test/mcp-server.test.ts` |
-| Desktop Chromium (`BaseWindow` + `WebContentsView` + Glance + Split-4 + Hover Compact + Safety Gate + Electron Keychain) | `apps/desktop/src/main/*`, `apps/desktop/src/renderer/*` | `apps/desktop/scripts/smoke-e2e.mjs` + `apps/desktop/test/*` |
+| L2 Bloom Adblock (`256 KB`) + Tracking Stripper + Anti-Phishing + `WKContentRuleList` + C-ABI | `crates/velox-core/src/shield.rs`, `ffi.rs`, `chromium-patches/*` | `cargo test -p velox-core` |
+| SQLite WAL + FTS5 (`unicode61`) + `global_essentials` + Atomic `micro_usd` + `morph_recipes` | `crates/velox-core/src/db.rs`, `types.rs` | `cargo test -p velox-core` |
+| Tường lửa 4 lớp Arena `bumpalo` (DOM Sanitizer, Luhn/Secret Redactor, Nonce, Cross-Origin Guard) | `crates/velox-core/src/privacy.rs` | `cargo test -p velox-core` |
+| `Int8` 260B Vector Quantizer + `Hybrid RRF (k=60)` | `crates/velox-core/src/memory.rs` | `cargo test -p velox-core` |
+| `FreezeScore` + 6-bit `GuardMask` + `AnticipatoryRaycaster` | `crates/velox-core/src/tabs.rs` | `cargo test -p velox-core` |
+| ChronoGit (`FastCDC` + `BLAKE3` CAS + `Zstd` Dict + Myers Diff + Session Branch DAG) | `crates/velox-core/src/chrono.rs` | `cargo test -p velox-core` |
+| Omnibox Intent `<1ms`, BM25 Context Pruner, Invariant Prefix Cache, Lego UI Validator, BYOK/Ollama Router | `crates/velox-core/src/ai.rs`, `keychain.rs` | `cargo test -p velox-core` |
+| Zero-Knowledge E2EE (`24 từ`, `Argon2id` + `HKDF`, `XChaCha20-Poly1305` 24B, QR `180s`, 96-bit `HLC`) | `crates/velox-core/src/sync.rs` | `cargo test -p velox-core` |
+| Local MCP Server JSON-RPC 2.0 (`velox-mcp`) có kiểm soát Space & Exclusion List | `crates/velox-mcp/src/lib.rs`, `main.rs` | `cargo test -p velox-mcp` |
+| Desktop Host Rust (`CEF Chrome Runtime` / CDP Bridge + UI Token khép kín + Glance + Split-4 + Safety Gate) | `crates/velox-desktop/src/*`, `ui/*` | `cargo test -p velox-desktop` + Chromium E2E |
 | Mobile Native iOS (Swift 6) & Android (Kotlin Compose) | `packages/mobile-swift-core/*`, `apps/android-kotlin/*` | `swift test` + Contract parity |

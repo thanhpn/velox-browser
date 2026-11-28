@@ -1,0 +1,33 @@
+[package]
+name = "velox-core"
+version = "0.1.0"
+edition = "2024"
+description = "Velox Browser pure-Rust core: SQLite WAL+FTS5, Shield Bloom L2, 4-Layer Privacy, Int8 SIMD/RRF, FreezeScore, ChronoGit BLAKE3+Zstd, BYOK/Ollama Router, Argon2id+XChaCha20+HLC Sync, and C-ABI FFI"
+
+[lib]
+name = "velox_core"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+argon2 = "0.5"
+blake3 = "1.8"
+bumpalo = { version = "3.17", features = ["collections"] }
+chacha20poly1305 = "0.10"
+futures-util = "0.3"
+hkdf = "0.12"
+rand_core = { version = "0.6", features = ["getrandom"] }
+regex = "1.11"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+similar = "2.6"
+thiserror = "2.0"
+tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "sync", "time", "io-util"] }
+uuid = { version = "1.16", features = ["v4"] }
+x25519-dalek = { version = "2.0", features = ["static_secrets"] }
+zstd = "0.13"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"

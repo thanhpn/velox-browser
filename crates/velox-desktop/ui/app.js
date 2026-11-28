@@ -1,0 +1,546 @@
+const api = {
+  async call(path, method = 'GET', body) {
+    const res = await fetch(path, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    const json = text ? JSON.parse(text) : {};
+    if (!res.ok) throw new Error(json.messageVi || json.error || `HTTP ${res.status}`);
+    return json;
+  },
+};
+
+let state = null;
+let railMode = 'expanded';
+let activeModal = null;
+let pendingApproval = null;
+let lastKeyValid = true;
+const replies = [];
+let copilotLoading = false;
+
+const el = (id) => document.getElementById(id);
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function setTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'system') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', theme);
+}
+
+function renderAll() {
+  if (!state) return;
+
+  const activeSpace = state.spaces.find((s) => s.id === state.activeSpaceId);
+  const persona = el('shell-persona-select').value || activeSpace?.persona || 'dev';
+  document.documentElement.setAttribute('data-persona', persona);
+  el('stage-persona-badge').textContent = `Chế độ: ${persona}`;
+  el('stage-partition-label').textContent = `Phiên: ${activeSpace?.sessionPartition || ''}`;
+  el('shield-stat-pill').textContent = `🛡 ${state.blockedRequestsCount} chặn · ${state.memoryReport.savingsPercent}% RAM`;
+  el('ollama-badge').textContent = state.ollamaStatus.online ? `Ollama (${state.ollamaStatus.models.length})` : 'BYOK Ready';
+
+  const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
+  if (activeTab && document.activeElement !== el('velox-omnibox-input')) {
+    el('velox-omnibox-input').value = activeTab.url;
+  }
+
+  // Phishing bar
+  const phishEl = el('phishing-alert-badge');
+  if (state.phishingWarning?.isSuspicious) {
+    phishEl.textContent = state.phishingWarning.reasons[0] || 'Cảnh báo tên miền đáng ngờ';
+    phishEl.classList.remove('hidden');
+  } else {
+    phishEl.classList.add('hidden');
+  }
+
+  // Rail layout mode
+  const railEl = el('velox-rail');
+  const stripEl = el('horizontal-tabstrip');
+  const hotspotEl = el('zen-hotspot');
+  railEl.classList.remove('collapsed', 'hidden-rail', 'zen-flyout');
+  stripEl.classList.add('hidden');
+  hotspotEl.classList.add('hidden');
+  if (railMode === 'collapsed') railEl.classList.add('collapsed');
+  else if (railMode === 'horizontal') {
+    railEl.classList.add('hidden-rail');
+    stripEl.classList.remove('hidden');
+  } else if (railMode === 'zen-compact') {
+    railEl.classList.add('hidden-rail');
+    hotspotEl.classList.remove('hidden');
+  }
+
+  // Global Essentials
+  el('essentials-grid').className = `essentials-grid ${railMode === 'collapsed' ? 'collapsed' : ''}`;
+  el('essentials-grid').innerHTML = state.essentials
+    .map(
+      (ess) =>
+        `<button type="button" class="essential-tile" data-url="${escapeHtml(ess.url)}" title="${escapeHtml(ess.title)}"><span>${escapeHtml(ess.icon)}</span>${railMode === 'collapsed' ? '' : `<span>${escapeHtml(ess.title)}</span>`}</button>`,
+    )
+    .join('');
+
+  // Spaces
+  el('space-list').innerHTML = state.spaces
+    .map(
+      (sp) =>
+        `<button type="button" class="space-pill ${sp.id === state.activeSpaceId ? 'active' : ''}" data-space-id="${escapeHtml(sp.id)}"><span>${escapeHtml(sp.icon)} ${railMode === 'collapsed' ? '' : escapeHtml(sp.name)}</span>${railMode === 'collapsed' ? '' : `<span class="pill">${escapeHtml(sp.persona)}</span>`}</button>`,
+    )
+    .join('');
+
+  // Tabs
+  const tabHtml = state.tabs
+    .map(
+      (t) => `
+      <div class="tab-row ${t.id === state.activeTabId ? 'active' : ''} ${t.isFrozen ? 'frozen' : ''}" data-tab-id="${escapeHtml(t.id)}">
+        <span class="t-caption">${t.isFrozen ? 'Zzz' : t.isPinned ? '📌' : '◉'}</span>
+        ${railMode === 'collapsed' ? '' : `<span class="tab-title">${escapeHtml(t.title)}</span>${t.isFrozen ? '<span class="pill mono">48KB</span>' : `<button type="button" class="btn" data-freeze-id="${escapeHtml(t.id)}" title="Đóng băng Tab">❄</button>`}<button type="button" class="btn" data-close-id="${escapeHtml(t.id)}" aria-label="Đóng ${escapeHtml(t.title)}">✕</button>`}
+      </div>`,
+    )
+    .join('');
+  el('tab-list').innerHTML = tabHtml;
+  stripEl.innerHTML = state.tabs
+    .map(
+      (t) =>
+        `<button type="button" class="btn ${t.id === state.activeTabId ? 'btn-primary' : ''}" data-tab-id="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`,
+    )
+    .join('');
+
+  // Split Grid
+  el('btn-split').textContent = `Split: ${state.splitLayout}`;
+  const splitGrid = el('split-grid');
+  splitGrid.className = `split-grid ${state.splitLayout === 'single' ? 'split-single' : state.splitLayout}`;
+  const paneIds = state.splitTabIds.length > 0 ? state.splitTabIds : state.activeTabId ? [state.activeTabId] : [];
+  if (paneIds.length === 0) {
+    splitGrid.innerHTML = `<div class="state-box"><div class="t-heading">Không có Tab đang mở</div><button id="btn-empty-newtab" type="button" class="btn btn-primary">Tạo Tab Mới</button></div>`;
+  } else {
+    splitGrid.innerHTML = paneIds
+      .map((id) => {
+        const t = state.tabs.find((x) => x.id === id);
+        if (!t) return '';
+        const src = t.url.startsWith('http://127.0.0.1') ? t.url : `/api/proxy-preview?url=${encodeURIComponent(t.url)}`;
+        return `<div class="pane-frame"><div class="stage-persona-bar"><strong class="t-caption">${escapeHtml(t.title)}</strong><span class="pill mono">${escapeHtml(t.url)}</span></div><iframe class="pane-iframe" src="${escapeHtml(src)}" title="${escapeHtml(t.title)}"></iframe></div>`;
+      })
+      .join('');
+  }
+
+  // Safety Gate Banner
+  const sgEl = el('safety-gate-box');
+  if (pendingApproval) {
+    el('safety-gate-msg').textContent = pendingApproval.consequenceMessage;
+    sgEl.classList.remove('hidden');
+  } else {
+    sgEl.classList.add('hidden');
+  }
+
+  renderCopilotStream();
+}
+
+function renderLegoBlock(block) {
+  if (block.type === 'bar_chart') {
+    const maxVal = Math.max(1, ...block.bars.map((b) => b.value));
+    const cols = block.bars
+      .map((b) => {
+        const scale = Math.max(0.05, Math.min(1, b.value / maxVal));
+        return `<div class="mono-bar-col"><span class="t-caption mono">${b.value} ${escapeHtml(block.unit)}</span><div class="mono-bar-fill" style="transform:scaleY(${scale})"></div><span class="t-caption">${escapeHtml(b.label)}</span></div>`;
+      })
+      .join('');
+    return `<div class="mono-chart"><div class="t-label">${escapeHtml(block.title)}</div><div class="mono-bars-grid">${cols}</div><span class="t-caption">Trục gốc cố định: 0 ${escapeHtml(block.unit)}</span></div>`;
+  }
+  if (block.type === 'formula_slider') {
+    const metricsHtml = block.metrics
+      .map((m) => `<div style="display:flex;justify-content:space-between"><span class="t-caption">${escapeHtml(m.name)}</span><strong class="t-label mono" data-formula-base="${m.baseValue}" data-formula-scale="${m.scaleFactor}" data-formula-unit="${escapeHtml(m.unit)}" data-formula-prec="${m.precision}">${m.baseValue.toFixed(m.precision)} ${escapeHtml(m.unit)}</strong></div>`)
+      .join('');
+    return `<div class="card"><div class="t-label">${escapeHtml(block.title)}</div><div class="form-field"><label for="lego-formula-range" class="t-caption">${escapeHtml(block.slider_label || block.sliderLabel)}: <strong id="lego-mult-val" class="mono">1x</strong></label><input id="lego-formula-range" type="range" min="${block.min}" max="${block.max}" step="${block.step}" value="${block.default_multiplier || block.defaultMultiplier || 1}"></div>${metricsHtml}</div>`;
+  }
+  return '';
+}
+
+function renderCopilotStream() {
+  const container = el('copilot-stream');
+  if (copilotLoading) {
+    container.innerHTML = `<div style="display:grid;gap:var(--sp-2)" aria-label="Đang tải dữ liệu AI"><div class="skeleton" style="width:65%"></div><div class="skeleton" style="height:64px"></div></div>`;
+    return;
+  }
+  if (replies.length === 0) {
+    container.innerHTML = `
+      <div class="state-box">
+        <div class="t-label">Sẵn sàng đồng hành cùng Tab của bạn</div>
+        <p class="t-caption" style="margin:0">Hỏi bất cứ điều gì về trang đang mở hoặc thử mô phỏng RAM & Chi phí.</p>
+        <button id="btn-lego-demo" type="button" class="btn btn-primary">So sánh RAM & Giá (Lego UI)</button>
+      </div>`;
+    return;
+  }
+  container.innerHTML = replies
+    .map(({ q, reply }) => {
+      const legoHtml = (reply.legoBlocks || []).map(renderLegoBlock).join('');
+      const errHtml = reply.errorInfo
+        ? `<div class="state-box state-box-error" role="alert"><div class="t-label">[${escapeHtml(reply.errorInfo.code)}] ${escapeHtml(reply.errorInfo.messageVi)}</div><div class="velox-nav-group"><button type="button" class="btn" data-action="rescan-ollama">Quét lại Ollama</button><button type="button" class="btn btn-primary" data-action="open-byok">${escapeHtml(reply.errorInfo.recoveryAction)}</button></div></div>`
+        : '';
+      return `
+        <div class="copilot-msg user"><span class="t-body">${escapeHtml(q)}</span></div>
+        <div class="copilot-msg">
+          <div style="display:flex;gap:var(--sp-1);flex-wrap:wrap">
+            <span class="pill mono">${escapeHtml(reply.modelUsed)}</span>
+            ${reply.redactedCount > 0 ? `<span class="pill pill-success mono">Đã che ${reply.redactedCount} mục riêng tư</span>` : ''}
+            <span class="pill pill-accent mono">Đệm #${escapeHtml(reply.prefixHashHex)}</span>
+          </div>
+          <p class="t-body" style="white-space:pre-wrap">${escapeHtml(reply.text)}</p>
+          ${legoHtml}
+          ${errHtml}
+        </div>`;
+    })
+    .join('');
+}
+
+async function askCopilot(query) {
+  const q = query.trim();
+  if (!q || copilotLoading) return;
+  copilotLoading = true;
+  el('btn-copilot-send').disabled = true;
+  renderCopilotStream();
+  try {
+    const reply = await api.call('/api/copilot', 'POST', {
+      query: q,
+      role: el('copilot-role').value,
+    });
+    replies.push({ q, reply });
+  } finally {
+    copilotLoading = false;
+    el('btn-copilot-send').disabled = false;
+    renderCopilotStream();
+  }
+}
+
+async function openChronoModal() {
+  activeModal = 'chrono';
+  const data = await api.call('/api/chrono');
+  const diffHtml = data.diffLines
+    .map((l) => `<div class="diff-line diff-${l.kind}">${l.kind === 'add' ? '+ ' : l.kind === 'remove' ? '- ' : '  '}${escapeHtml(l.text)}</div>`)
+    .join('');
+  const brHtml = state.branches
+    .map(
+      (b) => `<div class="card"><div class="t-label mono">${escapeHtml(b.branchName)}</div><div class="t-caption">Trạng thái: ${escapeHtml(b.status)} · ${b.tabs.length} tab</div></div>`,
+    )
+    .join('');
+  const mcpHtml = state.mcpGrants
+    .map(
+      (g) => `<div class="card"><div class="t-label">${escapeHtml(g.client_name)}</div><div class="t-caption mono">Spaces: ${escapeHtml(g.allowed_spaces_json)} · ${g.revoked_at ? 'Đã thu hồi' : 'Đang hoạt động'}</div>${g.revoked_at ? '' : `<button type="button" class="btn btn-danger" data-revoke-mcp="${escapeHtml(g.client_id)}">Thu hồi quyền MCP</button>`}</div>`,
+    )
+    .join('');
+
+  el('modal-panel').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 class="t-title">ChronoGit BLAKE3+Zstd, Myers Diff & Local MCP</h2>
+      <button type="button" class="btn" id="btn-close-modal">Đóng cửa sổ</button>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 class="t-heading">Myers Diff (${data.snapshots.length} bản lưu)</h3>
+        <button type="button" class="btn btn-primary" id="btn-chrono-capture">Chụp bản lưu mới</button>
+      </div>
+      ${diffHtml}
+    </div>
+    <div class="card"><h3 class="t-heading">Nhánh Phiên Làm Việc</h3>${brHtml}</div>
+    <div class="card"><h3 class="t-heading">Cổng Local MCP (velox-mcp)</h3>${mcpHtml}</div>
+  `;
+  el('modal-backdrop').classList.remove('hidden');
+  el('modal-backdrop').setAttribute('aria-label', 'ChronoGit & Session Branching');
+}
+
+function openSpatialModal(zoom = 0.85) {
+  activeModal = 'spatial';
+  const isOverview = zoom < 0.45;
+  const isDetail = zoom >= 0.9;
+  const cards = state.tabs
+    .map((t, idx) => {
+      const x = (idx % 3) * 260 + 24;
+      const y = Math.floor(idx / 3) * 180 + 24;
+      return `<div class="spatial-card" style="left:${x}px;top:${y}px">${isOverview ? `<span class="pill pill-accent mono">${t.isFrozen ? 'Zzz' : 'Live'}</span> <strong>${escapeHtml(t.title)}</strong>` : `<div class="t-label">${escapeHtml(t.title)}</div><p class="t-caption">${escapeHtml(t.cachedSummary || t.url)}</p>${isDetail ? `<button type="button" class="btn btn-primary" data-spatial-tab="${escapeHtml(t.id)}">Mở ngay Tab này</button>` : ''}`}</div>`;
+    })
+    .join('');
+  el('modal-panel').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--sp-2)">
+      <h2 class="t-title">Không gian Vô cực & Thu phóng Ngữ nghĩa (Zoom ${zoom.toFixed(2)}x)</h2>
+      <div class="velox-nav-group">
+        <button type="button" class="btn" data-zoom="0.38">Toàn cảnh (0.38x)</button>
+        <button type="button" class="btn" data-zoom="0.75">Tóm tắt (0.75x)</button>
+        <button type="button" class="btn btn-soft" data-zoom="1.0">Chi tiết (1.0x)</button>
+        <button type="button" class="btn btn-primary" id="btn-close-modal">Đóng Canvas</button>
+      </div>
+    </div>
+    <div class="spatial-viewport"><div style="transform:matrix3d(${zoom},0,0,0, 0,${zoom},0,0, 0,0,1,0, 0,0,0,1);transform-origin:0 0;position:relative;width:100%;height:100%">${cards}</div></div>
+  `;
+  el('modal-backdrop').classList.remove('hidden');
+  el('modal-backdrop').setAttribute('aria-label', 'Spatial Canvas ⌘M');
+}
+
+function openByokModal() {
+  activeModal = 'byok';
+  const spend = (state.dailySpendMicroUsd / 1_000_000).toFixed(4);
+  const budget = (state.dailyBudgetMicroUsd / 1_000_000).toFixed(2);
+  el('modal-panel').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 class="t-title">BYOK Keychain & Ngân sách AI</h2>
+      <button type="button" class="btn" id="btn-close-modal">Đóng cửa sổ</button>
+    </div>
+    <div class="mono-chart">
+      <div style="display:flex;justify-content:space-between"><span class="t-label">Chi tiêu hôm nay</span><span class="t-label mono">$${spend} / $${budget} USD</span></div>
+      <div class="mono-bars-grid">
+        <div class="mono-bar-col"><span class="t-caption mono">$${spend}</span><div class="mono-bar-fill" style="transform:scaleY(${Math.max(0.05, Number(spend) / Math.max(0.01, Number(budget)))})"></div><span class="t-caption">Đã dùng</span></div>
+        <div class="mono-bar-col"><span class="t-caption mono">$${budget}</span><div class="mono-bar-fill" style="transform:scaleY(1);opacity:0.35"></div><span class="t-caption">Trần ngày</span></div>
+      </div>
+    </div>
+    <form id="byok-form" style="display:grid;gap:var(--sp-3)">
+      <div class="form-field">
+        <label for="byok-provider" class="form-label">Nhà cung cấp AI</label>
+        <select id="byok-provider" class="form-input">
+          <option value="openai">OpenAI BYOK</option>
+          <option value="anthropic">Anthropic Claude BYOK</option>
+          <option value="gemini">Google Gemini BYOK</option>
+          <option value="ollama">Local Ollama ($0)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="byok-key" class="form-label">API Key (Lưu bằng OS Keychain Native)</label>
+        <input id="byok-key" type="password" class="form-input mono" placeholder="sk-... hoặc AIza..." />
+        <span id="byok-key-err" class="form-error hidden"></span>
+      </div>
+      <div id="byok-notice" class="pill pill-success hidden"></div>
+      <div class="velox-nav-group">
+        <button id="btn-byok-save" type="submit" class="btn btn-primary">Lưu khoá vào Keychain</button>
+        <button id="btn-byok-ollama" type="button" class="btn">Quét lại Ollama</button>
+      </div>
+    </form>
+  `;
+  el('modal-backdrop').classList.remove('hidden');
+  el('modal-backdrop').setAttribute('aria-label', 'BYOK Keychain & Ngân sách AI');
+}
+
+function closeModal() {
+  activeModal = null;
+  el('modal-backdrop').classList.add('hidden');
+}
+
+function validateByokInput() {
+  const input = el('byok-key');
+  const errEl = el('byok-key-err');
+  if (!input || !errEl) return true;
+  const val = input.value.trim();
+  if (val && val.length < 12) {
+    errEl.textContent = 'Khoá API quá ngắn (tối thiểu 12 ký tự). Velox giữ nguyên dữ liệu bạn đang nhập.';
+    errEl.classList.remove('hidden');
+    lastKeyValid = false;
+    return false;
+  }
+  errEl.classList.add('hidden');
+  lastKeyValid = true;
+  return true;
+}
+
+document.addEventListener('click', async (e) => {
+  const target = e.target.closest('button, .tab-row');
+  if (!target) return;
+
+  if (target.id === 'btn-close-modal') return closeModal();
+  if (target.id === 'btn-rail-cycle') {
+    const order = ['expanded', 'collapsed', 'horizontal', 'zen-compact'];
+    railMode = order[(order.indexOf(railMode) + 1) % order.length];
+    target.textContent = railMode === 'zen-compact' ? 'Zen 99%' : railMode === 'collapsed' ? 'Thu gọn' : railMode === 'horizontal' ? 'Tab ngang' : 'Tab dọc';
+    return renderAll();
+  }
+  if (target.id === 'btn-new-tab' || target.id === 'btn-empty-newtab') {
+    state = await api.call('/api/tabs', 'POST', {});
+    return renderAll();
+  }
+  if (target.id === 'btn-glance') {
+    const g = await api.call('/api/glance', 'POST', { url: '/sandbox/pricing' });
+    el('glance-title').textContent = g.title;
+    el('glance-tldr').textContent = g.tldrBullets.join(' · ');
+    el('glance-iframe').src = g.url;
+    el('glance-overlay').classList.remove('hidden');
+    return;
+  }
+  if (target.id === 'btn-glance-close') {
+    el('glance-overlay').classList.add('hidden');
+    return;
+  }
+  if (target.id === 'btn-glance-tab' || target.id === 'btn-glance-split') {
+    state = await api.call('/api/glance/promote', 'POST', { split: target.id === 'btn-glance-split' });
+    el('glance-overlay').classList.add('hidden');
+    return renderAll();
+  }
+  if (target.id === 'btn-split') {
+    const order = ['single', 'split-2v', 'split-2h', 'split-4'];
+    const next = order[(order.indexOf(state.splitLayout) + 1) % order.length];
+    state = await api.call('/api/split', 'POST', { layout: next });
+    return renderAll();
+  }
+  if (target.id === 'btn-chrono') return openChronoModal();
+  if (target.id === 'btn-spatial') return openSpatialModal(0.85);
+  if (target.id === 'btn-byok' || target.dataset.action === 'open-byok') return openByokModal();
+  if (target.dataset.action === 'rescan-ollama') {
+    state = await api.call('/api/ollama/rescan', 'POST');
+    return renderAll();
+  }
+  if (target.id === 'btn-copilot') {
+    el('velox-copilot').classList.toggle('hidden');
+    return;
+  }
+  if (target.id === 'btn-lego-demo') {
+    return askCopilot('So sánh RAM và mô phỏng bảng giá chi phí của trang này');
+  }
+  if (target.id === 'btn-agent-run') {
+    const res = await api.call('/api/agent/run', 'POST', { goal: 'Kiểm tra và đặt hàng trên trang hiện tại' });
+    if (res.approval) pendingApproval = res.approval;
+    return renderAll();
+  }
+  if (target.id === 'btn-approve-gate' || target.id === 'btn-reject-gate') {
+    if (pendingApproval) {
+      await api.call('/api/agent/resolve', 'POST', { runId: pendingApproval.runId, approved: target.id === 'btn-approve-gate' });
+      pendingApproval = null;
+      return renderAll();
+    }
+  }
+  if (target.id === 'btn-panic-stop') {
+    await api.call('/api/agent/panic-stop', 'POST');
+    pendingApproval = null;
+    return renderAll();
+  }
+  if (target.id === 'btn-persona-tool') {
+    const res = await api.call('/api/persona-tool', 'POST', { persona: el('shell-persona-select').value });
+    const card = el('persona-result-card');
+    card.innerHTML = `<div style="display:flex;justify-content:space-between"><strong>${escapeHtml(res.toolName)}</strong><button type="button" class="btn" id="btn-hide-persona-card">Ẩn</button></div><pre class="t-caption mono" style="margin:0;white-space:pre-wrap">${escapeHtml(res.summary)}\n${escapeHtml(res.data)}</pre>`;
+    card.classList.remove('hidden');
+    return;
+  }
+  if (target.id === 'btn-hide-persona-card') {
+    el('persona-result-card').classList.add('hidden');
+    return;
+  }
+  if (target.id === 'btn-chrono-capture') {
+    await api.call('/api/chrono/capture', 'POST', {});
+    return openChronoModal();
+  }
+  if (target.dataset.revokeMcp) {
+    state = await api.call('/api/mcp/revoke', 'POST', { clientId: target.dataset.revokeMcp });
+    return openChronoModal();
+  }
+  if (target.dataset.zoom) return openSpatialModal(Number(target.dataset.zoom));
+  if (target.dataset.spatialTab) {
+    state = await api.call('/api/tabs/activate', 'POST', { tabId: target.dataset.spatialTab });
+    closeModal();
+    return renderAll();
+  }
+  if (target.dataset.url) {
+    state = await api.call('/api/navigate', 'POST', { input: target.dataset.url });
+    return renderAll();
+  }
+  if (target.dataset.spaceId) {
+    state = await api.call('/api/spaces/switch', 'POST', { spaceId: target.dataset.spaceId });
+    const sp = state.spaces.find((s) => s.id === state.activeSpaceId);
+    if (sp) el('shell-persona-select').value = sp.persona;
+    return renderAll();
+  }
+  if (target.dataset.freezeId) {
+    state = await api.call('/api/tabs/freeze', 'POST', { tabId: target.dataset.freezeId });
+    return renderAll();
+  }
+  if (target.dataset.closeId) {
+    state = await api.call('/api/tabs/close', 'POST', { tabId: target.dataset.closeId });
+    return renderAll();
+  }
+  if (target.dataset.tabId) {
+    state = await api.call('/api/tabs/activate', 'POST', { tabId: target.dataset.tabId });
+    return renderAll();
+  }
+});
+
+document.addEventListener('blur', (e) => {
+  if (e.target.id === 'byok-key') validateByokInput();
+}, true);
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'lego-formula-range') {
+    const mult = Number(e.target.value);
+    const lbl = el('lego-mult-val');
+    if (lbl) lbl.textContent = `${mult}x`;
+    e.target.closest('.card').querySelectorAll('[data-formula-base]').forEach((node) => {
+      const base = Number(node.dataset.formulaBase);
+      const scale = Number(node.dataset.formulaScale);
+      const unit = node.dataset.formulaUnit;
+      const prec = Number(node.dataset.formulaPrec);
+      node.textContent = `${(base * (1 + (mult - 1) * scale)).toFixed(prec)} ${unit}`;
+    });
+  }
+});
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (e.target.id === 'omnibox-form') {
+    const val = el('velox-omnibox-input').value;
+    state = await api.call('/api/navigate', 'POST', { input: val });
+    return renderAll();
+  }
+  if (e.target.id === 'copilot-form') {
+    const inp = el('copilot-prompt-input');
+    const q = inp.value;
+    inp.value = '';
+    return askCopilot(q);
+  }
+  if (e.target.id === 'byok-form') {
+    if (!validateByokInput()) return;
+    const btn = el('btn-byok-save');
+    btn.disabled = true;
+    try {
+      state = await api.call('/api/byok/save', 'POST', {
+        providerType: el('byok-provider').value,
+        apiKey: el('byok-key').value,
+      });
+      el('byok-key').value = '';
+      const notice = el('byok-notice');
+      notice.textContent = 'Đã lưu khoá an toàn vào OS Keychain.';
+      notice.classList.remove('hidden');
+      renderAll();
+    } finally {
+      btn.disabled = false;
+    }
+  }
+});
+
+el('velox-omnibox-input').addEventListener('input', async (e) => {
+  const res = await api.call('/api/omnibox/classify', 'POST', { input: e.target.value });
+  el('intent-badge').textContent = res.intent;
+  const pill = el('instant-answer-pill');
+  if (res.instantAnswer) {
+    pill.textContent = res.instantAnswer;
+    pill.classList.remove('hidden');
+  } else {
+    pill.classList.add('hidden');
+  }
+});
+
+el('shell-theme-select').addEventListener('change', (e) => setTheme(e.target.value));
+el('shell-persona-select').addEventListener('change', renderAll);
+el('shell-font-select').addEventListener('change', (e) => document.documentElement.setAttribute('data-font-scale', e.target.value));
+el('zen-hotspot').addEventListener('mouseenter', () => {
+  el('velox-rail').classList.remove('hidden-rail');
+  el('velox-rail').classList.add('zen-flyout');
+});
+el('velox-rail').addEventListener('mouseleave', () => {
+  if (railMode === 'zen-compact') {
+    el('velox-rail').classList.remove('zen-flyout');
+    el('velox-rail').classList.add('hidden-rail');
+  }
+});
+
+api.call('/api/state').then((s) => {
+  state = s;
+  renderAll();
+});

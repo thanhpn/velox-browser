@@ -5,6 +5,7 @@ dist-main/
 dist-renderer/
 out/
 target/
+.velox-data/
 build/
 .vite/
 .swiftpm/

@@ -1,13 +1,13 @@
 import Foundation
 
 public enum CopilotSheetSnap: String, Sendable, Equatable {
-    case peek22
+    case peek30
     case half55
     case expanded92
 
     public var heightFraction: Double {
         switch self {
-        case .peek22: return 0.22
+        case .peek30: return 0.30
         case .half55: return 0.55
         case .expanded92: return 0.92
         }

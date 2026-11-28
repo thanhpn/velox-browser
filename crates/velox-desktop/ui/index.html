@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Velox Browser — Rust + Chromium Engine</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M8 9l8 15 8-15h-3.6L16 17.5 11.6 9H8z' fill='%23ffffff'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/ui/tokens.css" />
+    <link rel="stylesheet" href="/ui/app.css" />
+  </head>
+  <body>
+    <div id="app" class="velox-shell">
+      <header class="velox-topbar">
+        <div class="velox-nav-group">
+          <button id="btn-rail-cycle" type="button" class="btn">Tab dọc</button>
+          <button id="btn-new-tab" type="button" class="btn btn-soft">+ Tab mới</button>
+        </div>
+
+        <form id="omnibox-form" class="dynamic-island-omnibox">
+          <span id="intent-badge" class="pill pill-accent">URL</span>
+          <label for="velox-omnibox-input" style="position:absolute;left:-9999px">Thanh địa chỉ và lệnh ý định</label>
+          <input id="velox-omnibox-input" class="omnibox-input mono" autocomplete="off" placeholder="Nhập URL, phép tính, lệnh >, @tabs..." />
+          <span id="instant-answer-pill" class="pill pill-success mono hidden"></span>
+          <span id="shield-stat-pill" class="pill pill-success mono">🛡 0 chặn · 0% RAM</span>
+        </form>
+
+        <div class="velox-nav-group">
+          <button id="btn-glance" type="button" class="btn">Glance Preview</button>
+          <button id="btn-split" type="button" class="btn">Split: single</button>
+          <button id="btn-chrono" type="button" class="btn">ChronoGit</button>
+          <button id="btn-spatial" type="button" class="btn">Canvas ⌘M</button>
+          <button id="btn-byok" type="button" class="btn">BYOK Vault</button>
+          <button id="btn-copilot" type="button" class="btn btn-primary">Copilot AI</button>
+        </div>
+      </header>
+
+      <div id="horizontal-tabstrip" class="horizontal-tabstrip hidden"></div>
+
+      <div class="velox-body">
+        <div id="zen-hotspot" class="zen-edge-hotspot hidden" aria-label="Vùng trượt mở thanh Tab"></div>
+        <nav id="velox-rail" class="velox-rail" aria-label="Không gian & Tab">
+          <div id="essentials-grid" class="essentials-grid"></div>
+          <div id="space-list" class="space-list"></div>
+          <div id="tab-list" class="tab-list"></div>
+
+          <div style="display:grid;gap:var(--sp-2);border-top:1px solid var(--border-subtle);padding-top:var(--sp-2)">
+            <div class="form-field">
+              <label for="shell-theme-select" class="t-caption">Nền giao diện</label>
+              <select id="shell-theme-select" class="form-input">
+                <option value="system">Theo hệ thống</option>
+                <option value="light">Sáng</option>
+                <option value="dark">Tối</option>
+              </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-1)">
+              <div class="form-field">
+                <label for="shell-persona-select" class="t-caption">Chế độ</label>
+                <select id="shell-persona-select" class="form-input">
+                  <option value="dev">Dev</option>
+                  <option value="research">Research</option>
+                  <option value="finance">Finance</option>
+                  <option value="creator">Creator</option>
+                  <option value="everyday">Phổ thông</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="shell-font-select" class="t-caption">Cỡ chữ</label>
+                <select id="shell-font-select" class="form-input">
+                  <option value="md">100%</option>
+                  <option value="lg">112%</option>
+                  <option value="xl">125%</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        <main class="velox-stage">
+          <div class="stage-persona-bar">
+            <div style="display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+              <span id="stage-persona-badge" class="pill pill-accent">Chế độ: dev</span>
+              <span id="stage-partition-label" class="t-caption mono"></span>
+              <span id="phishing-alert-badge" class="pill pill-danger hidden"></span>
+            </div>
+            <div class="velox-nav-group">
+              <button id="btn-persona-tool" type="button" class="btn btn-soft">Công cụ thông minh</button>
+              <button id="btn-panic-stop" type="button" class="btn btn-danger">Dừng khẩn cấp (Esc)</button>
+            </div>
+          </div>
+
+          <div id="persona-result-card" class="card hidden"></div>
+          <div id="split-grid" class="split-grid split-single"></div>
+        </main>
+
+        <aside id="velox-copilot" class="velox-copilot" aria-label="Velox AI Copilot">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h2 class="t-heading">Velox Copilot AI</h2>
+            <span id="ollama-badge" class="pill pill-accent mono">Ollama Check</span>
+          </div>
+
+          <div class="velox-nav-group">
+            <button id="btn-agent-run" type="button" class="btn btn-soft">Chạy Agent WebMCP</button>
+            <select id="copilot-role" aria-label="Vai trò AI" class="form-input">
+              <option value="fast">Nhanh ($0)</option>
+              <option value="balanced" selected>Cân bằng</option>
+              <option value="reasoning">Suy luận</option>
+            </select>
+          </div>
+
+          <div id="safety-gate-box" class="state-box state-box-error hidden" role="alertdialog" aria-label="Cổng Phanh An Toàn">
+            <div class="t-label">Safety Gate: Chờ xác nhận</div>
+            <p id="safety-gate-msg" class="t-caption" style="color:inherit;margin:0"></p>
+            <div class="velox-nav-group">
+              <button id="btn-approve-gate" type="button" class="btn btn-danger">Xác nhận gửi đơn hàng</button>
+              <button id="btn-reject-gate" type="button" class="btn">Từ chối & giữ nguyên</button>
+            </div>
+          </div>
+
+          <div id="copilot-stream" class="copilot-stream"></div>
+
+          <form id="copilot-form" class="form-field">
+            <label for="copilot-prompt-input" class="form-label">Hỏi AI về trang hiện tại</label>
+            <div style="display:flex;gap:var(--sp-2)">
+              <input id="copilot-prompt-input" class="form-input" style="flex:1" placeholder="Nhập câu hỏi hoặc @tabs..." />
+              <button id="btn-copilot-send" type="submit" class="btn btn-primary">Gửi câu hỏi</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Glance Preview Overlay -->
+    <div id="glance-overlay" class="glance-overlay hidden" role="dialog" aria-label="Glance Preview">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2)">
+        <div>
+          <strong id="glance-title" class="t-heading">Glance Preview</strong>
+          <div id="glance-tldr" class="t-caption"></div>
+        </div>
+        <div class="velox-nav-group">
+          <button id="btn-glance-tab" type="button" class="btn btn-primary">Mở thành Tab chính</button>
+          <button id="btn-glance-split" type="button" class="btn btn-soft">Đưa vào Split-View</button>
+          <button id="btn-glance-close" type="button" class="btn">Đóng Glance</button>
+        </div>
+      </div>
+      <iframe id="glance-iframe" class="pane-iframe" title="Glance Viewport"></iframe>
+    </div>
+
+    <!-- Modal Root -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-panel" class="modal-panel"></div>
+    </div>
+
+    <script type="module" src="/ui/app.js"></script>
+  </body>
+</html>

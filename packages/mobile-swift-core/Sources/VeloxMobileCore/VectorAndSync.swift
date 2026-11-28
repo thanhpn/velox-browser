@@ -4,22 +4,34 @@ public enum Int8VectorEngine {
     public static let dims = 256
     public static let blobByteCount = 4 + dims
 
+    private static func hashToken(_ token: String, weight: Float, into vec: inout [Float]) {
+        var h: UInt32 = 2166136261
+        var signH: UInt32 = 0x811c9dc5
+        for scalar in token.unicodeScalars {
+            h = (h ^ scalar.value) &* 16777619
+            signH = (signH ^ (scalar.value &* 31)) &* 16777619
+        }
+        let bucket = Int(h % UInt32(dims))
+        let sign: Float = (signH & 1) == 0 ? 1.0 : -1.0
+        vec[bucket] += sign * weight
+    }
+
     public static func computeLocalHashEmbedding(_ text: String) -> [Float] {
         var vec = [Float](repeating: 0, count: dims)
-        let words = text.lowercased()
+        let normalized = text.precomposedStringWithCanonicalMapping.lowercased()
+        let words = normalized
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { $0.count >= 2 }
 
         for word in words {
-            var h: UInt32 = 2166136261
-            var signH: UInt32 = 0x811c9dc5
-            for scalar in word.unicodeScalars {
-                h = (h ^ scalar.value) &* 16777619
-                signH = (signH ^ (scalar.value &* 31)) &* 16777619
+            hashToken(word, weight: 1.5, into: &vec)
+            let chars = Array(word)
+            if chars.count >= 3 {
+                for idx in 0...(chars.count - 3) {
+                    let tri = String(chars[idx..<(idx + 3)])
+                    hashToken(tri, weight: 0.7, into: &vec)
+                }
             }
-            let bucket = Int(h % UInt32(dims))
-            let sign: Float = (signH & 1) == 0 ? 1.0 : -1.0
-            vec[bucket] += sign
         }
 
         let normSq = vec.reduce(Float(0)) { $0 + $1 * $1 }
@@ -87,12 +99,21 @@ public final class HybridLogicalClock: @unchecked Sendable {
         self.deviceHash = String(format: "%08x", hash)
     }
 
+    private func bumpCounter() {
+        if counter == UInt16.max {
+            wallMs &+= 1
+            counter = 0
+        } else {
+            counter &+= 1
+        }
+    }
+
     public func tick(physicalNowMs: UInt64) -> String {
         if physicalNowMs > wallMs {
             wallMs = physicalNowMs
             counter = 0
         } else {
-            counter &+= 1
+            bumpCounter()
         }
         return format()
     }
@@ -104,15 +125,28 @@ public final class HybridLogicalClock: @unchecked Sendable {
 
         let maxWall = max(wallMs, max(remoteWall, physicalNowMs))
         if maxWall == wallMs && maxWall == remoteWall {
-            counter = max(counter, remoteCounter) &+ 1
+            let maxC = max(counter, remoteCounter)
+            if maxC == UInt16.max {
+                wallMs = maxWall &+ 1
+                counter = 0
+            } else {
+                wallMs = maxWall
+                counter = maxC &+ 1
+            }
         } else if maxWall == wallMs {
-            counter &+= 1
+            bumpCounter()
         } else if maxWall == remoteWall {
-            counter = remoteCounter &+ 1
+            if remoteCounter == UInt16.max {
+                wallMs = maxWall &+ 1
+                counter = 0
+            } else {
+                wallMs = maxWall
+                counter = remoteCounter &+ 1
+            }
         } else {
+            wallMs = maxWall
             counter = 0
         }
-        wallMs = maxWall
         return format()
     }
 

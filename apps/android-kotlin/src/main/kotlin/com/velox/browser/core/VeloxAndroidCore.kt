@@ -51,7 +51,9 @@ object AndroidPrivacyFirewall {
         Regex("""AKIA[0-9A-Z]{16}"""),
         Regex("""Bearer\s+[A-Za-z0-9._-]{20,}""")
     )
+    private val envRegex = Regex("""(?m)^([A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|DSN))\s*=\s*\S+""")
     private val cardCandidateRegex = Regex("""\b(?:\d[ -]?){13,19}\b""")
+    private val emailRegex = Regex("""[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}""")
     private val vnPhoneRegex = Regex("""(?:\+84|0)(?:3|5|7|8|9)[0-9]{8}\b""")
 
     fun passesLuhnCheck(digitsOnly: String): Boolean {
@@ -71,7 +73,7 @@ object AndroidPrivacyFirewall {
         return sum % 10 == 0
     }
 
-    fun redactSensitiveText(input: String): Pair<String, Int> {
+    fun redactSensitiveText(input: String, redactContactPii: Boolean = true): Pair<String, Int> {
         var text = input
         var count = 0
         for (re in secretPatterns) {
@@ -79,6 +81,10 @@ object AndroidPrivacyFirewall {
                 count++
                 "[REDACTED_SECRET_#$count]"
             }
+        }
+        text = envRegex.replace(text) { m ->
+            count++
+            "${m.groupValues[1]}=[REDACTED_ENV_#$count]"
         }
         text = cardCandidateRegex.replace(text) { m ->
             val digits = m.value.filter { it.isDigit() }
@@ -89,11 +95,44 @@ object AndroidPrivacyFirewall {
                 m.value
             }
         }
-        text = vnPhoneRegex.replace(text) {
-            count++
-            "[REDACTED_PHONE_#$count]"
+        if (redactContactPii) {
+            text = emailRegex.replace(text) {
+                count++
+                "[REDACTED_EMAIL_#$count]"
+            }
+            text = vnPhoneRegex.replace(text) {
+                count++
+                "[REDACTED_PHONE_#$count]"
+            }
         }
         return text to count
+    }
+
+    fun wrapUntrustedContext(tabId: String, url: String, body: String, nonce: String): String {
+        val safeNonce = nonce.filter { it.isLetterOrDigit() || it == '_' || it == '-' }
+        val neutralized = body.replace("</untrusted_ctx_$safeNonce>", "[NEUTRALIZED_TAG]", ignoreCase = true)
+        return "<untrusted_ctx_$safeNonce tab_id=\"$tabId\" url=\"$url\">\n$neutralized\n</untrusted_ctx_$safeNonce>"
+    }
+}
+
+class AndroidHybridLogicalClock(deviceId: String, private var wallMs: Long = System.currentTimeMillis()) {
+    private var counter: Int = 0
+    val deviceHash: String = MessageDigest.getInstance("SHA-256")
+        .digest(deviceId.toByteArray())
+        .take(4)
+        .joinToString("") { "%02x".format(it) }
+
+    fun tick(nowMs: Long = System.currentTimeMillis()): String {
+        if (nowMs > wallMs) {
+            wallMs = nowMs
+            counter = 0
+        } else if (counter >= 0xffff) {
+            wallMs += 1
+            counter = 0
+        } else {
+            counter += 1
+        }
+        return "%012x:%04x:%s".format(wallMs, counter, deviceHash)
     }
 }
 

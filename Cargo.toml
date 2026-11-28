@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/velox-core",
+    "crates/velox-mcp",
+    "crates/velox-desktop",
+]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

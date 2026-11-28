@@ -19,14 +19,24 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.velox.browser.core.AndroidOmniboxClassifier
 import com.velox.browser.core.AndroidShieldFilter
+import com.velox.browser.core.OmniboxIntentKind
 import java.io.ByteArrayInputStream
+import java.net.URLEncoder
 
-enum class AndroidCopilotSnap { NONE, PEEK_22, HALF_55, EXPANDED_92 }
+/** Strict closed 4.dp token grid for Material 3 Compose parity. */
+private object VeloxDimens {
+    val sp4 = 4.dp
+    val sp8 = 8.dp
+    val sp12 = 12.dp
+    val sp16 = 16.dp
+    val sp32 = 32.dp
+    val radiusMd = 12.dp
+    val radiusXl = 24.dp
+}
 
-/**
- * 1-Thumb Adaptive Material 3 Browser Screen with Space ProfileStore Isolation,
- * Scroll-Compact 36dp Pill, 3-Snap Copilot Bottom Sheet & Pre-DOM Adblock Hook.
- */
+enum class AndroidCopilotSnap { NONE, PEEK_30, HALF_55, EXPANDED_92 }
+enum class AndroidLoadState { READY, LOADING, ERROR }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -41,6 +51,9 @@ fun VeloxBrowserScreen(
     var isCompactPill by remember { mutableStateOf(false) }
     var copilotSnap by remember { mutableStateOf(AndroidCopilotSnap.NONE) }
     var glanceUrl by remember { mutableStateOf<String?>(null) }
+    var loadState by remember { mutableStateOf(AndroidLoadState.LOADING) }
+    var containerError by remember { mutableStateOf<String?>(null) }
+    var busyAi by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
@@ -50,20 +63,15 @@ fun VeloxBrowserScreen(
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
 
-                    // Multi-Space ProfileStore Isolation (AndroidX WebKit)
-                    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-                        runCatching {
-                            val profile = ProfileStore.getInstance().getOrCreateProfile("space_$activeSpaceId")
-                            WebViewCompat.setProfile(this, profile.name)
-                        }
-                    }
-
                     setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
                         if (scrollY - oldScrollY > 24) isCompactPill = true
                         else if (scrollY - oldScrollY < -12) isCompactPill = false
                     }
 
                     webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            loadState = AndroidLoadState.READY
+                        }
                         override fun shouldInterceptRequest(
                             view: WebView?,
                             request: WebResourceRequest?
@@ -80,24 +88,48 @@ fun VeloxBrowserScreen(
                 }
             },
             update = { webView ->
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                    try {
+                        val profile = ProfileStore.getInstance().getOrCreateProfile("space_$activeSpaceId")
+                        WebViewCompat.setProfile(webView, profile.name)
+                        containerError = null
+                    } catch (err: Exception) {
+                        containerError = "Không thể chuyển container Space ($activeSpaceId): ${err.message}"
+                    }
+                }
                 if (webView.url != currentUrl) {
+                    loadState = AndroidLoadState.LOADING
                     webView.loadUrl(currentUrl)
                 }
             }
         )
 
-        // Bottom-Thumb Navigation Zone (84% viewport reach in 1 thumb)
+        if (loadState == AndroidLoadState.LOADING) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        }
+
+        containerError?.let { err ->
+            Surface(
+                modifier = Modifier.align(Alignment.TopCenter).padding(VeloxDimens.sp12),
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = RoundedCornerShape(VeloxDimens.radiusMd)
+            ) {
+                Text(text = err, modifier = Modifier.padding(VeloxDimens.sp12))
+            }
+        }
+
+        // Bottom 1-Thumb Bar (strict 4dp grid tokens)
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            shape = RoundedCornerShape(if (isCompactPill) 24.dp else 16.dp),
-            tonalElevation = 6.dp
+                .padding(horizontal = VeloxDimens.sp12, vertical = VeloxDimens.sp8),
+            shape = RoundedCornerShape(if (isCompactPill) VeloxDimens.radiusXl else VeloxDimens.radiusMd),
+            tonalElevation = VeloxDimens.sp4
         ) {
             if (isCompactPill) {
                 Row(
-                    modifier = Modifier.height(36.dp).padding(horizontal = 14.dp),
+                    modifier = Modifier.height(VeloxDimens.sp32).padding(horizontal = VeloxDimens.sp12),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -106,9 +138,9 @@ fun VeloxBrowserScreen(
                 }
             } else {
                 Row(
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.padding(VeloxDimens.sp8),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(VeloxDimens.sp8)
                 ) {
                     OutlinedTextField(
                         value = omniboxText,
@@ -119,7 +151,22 @@ fun VeloxBrowserScreen(
                     )
                     Button(onClick = {
                         val intent = AndroidOmniboxClassifier.classify(omniboxText)
-                        currentUrl = AndroidShieldFilter.stripTrackingParams(intent.normalizedTarget)
+                        when (intent.intent) {
+                            OmniboxIntentKind.URL -> {
+                                currentUrl = AndroidShieldFilter.stripTrackingParams(intent.normalizedTarget)
+                            }
+                            OmniboxIntentKind.SEARCH -> {
+                                val q = URLEncoder.encode(intent.normalizedTarget, "UTF-8")
+                                currentUrl = "https://duckduckgo.com/?q=$q"
+                            }
+                            OmniboxIntentKind.AI_ANSWER, OmniboxIntentKind.CROSS_TAB_AI -> {
+                                copilotSnap = AndroidCopilotSnap.HALF_55
+                                onAskAi(intent.normalizedTarget, currentUrl)
+                            }
+                            OmniboxIntentKind.COMMAND -> {
+                                copilotSnap = AndroidCopilotSnap.PEEK_30
+                            }
+                        }
                     }) {
                         Text("Đi")
                     }
@@ -130,14 +177,13 @@ fun VeloxBrowserScreen(
             }
         }
 
-        // Glance Preview Modal Sheet
         AnimatedVisibility(visible = glanceUrl != null, modifier = Modifier.align(Alignment.Center)) {
             Card(modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.65f)) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(VeloxDimens.sp16)) {
                     Text("Glance Preview", style = MaterialTheme.typography.titleMedium)
                     Text(glanceUrl ?: "", style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(VeloxDimens.sp8)) {
                         Button(onClick = {
                             glanceUrl?.let { currentUrl = it }
                             glanceUrl = null
@@ -148,14 +194,25 @@ fun VeloxBrowserScreen(
             }
         }
 
-        // 3-Snap Copilot Bottom Sheet
         if (copilotSnap != AndroidCopilotSnap.NONE) {
             ModalBottomSheet(onDismissRequest = { copilotSnap = AndroidCopilotSnap.NONE }) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(VeloxDimens.sp16),
+                    verticalArrangement = Arrangement.spacedBy(VeloxDimens.sp12)
+                ) {
                     Text("Velox Copilot ($activeSpaceId)", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onAskAi("Tóm tắt 3 ý chính", currentUrl) }) { Text("Tóm tắt 3 ý") }
-                        OutlinedButton(onClick = { copilotSnap = AndroidCopilotSnap.EXPANDED_92 }) { Text("Mở rộng 92%") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(VeloxDimens.sp8)) {
+                        Button(
+                            enabled = !busyAi,
+                            onClick = {
+                                busyAi = true
+                                onAskAi("Tóm tắt 3 ý chính", currentUrl)
+                                busyAi = false
+                            }
+                        ) { Text("Tóm tắt 3 ý") }
+                        OutlinedButton(onClick = { copilotSnap = AndroidCopilotSnap.EXPANDED_92 }) {
+                            Text("Mở rộng 92%")
+                        }
                     }
                 }
             }
