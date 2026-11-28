@@ -1,0 +1,36 @@
+[package]
+name = "velox-app"
+version = "0.1.0"
+edition = "2024"
+description = "Velox Browser desktop app: Chromium engine embedded via CEF"
+license = "MPL-2.0"
+repository = "https://github.com/thanhpn/velox-browser"
+publish = false
+
+# Workspace riêng: build cần CEF (biến CEF_PATH) và cmake, nên tách khỏi workspace gốc.
+[workspace]
+
+[[bin]]
+name = "velox"
+path = "src/main.rs"
+
+[[bin]]
+name = "velox_helper"
+path = "src/bin/velox_helper.rs"
+
+# Đọc bởi `bundle-cef-app` khi dựng Velox.app.
+[package.metadata.cef.bundle]
+helper_name = "velox_helper"
+resources_path = "resources"
+
+[dependencies]
+cef = { version = "=158.0.0", default-features = false, features = ["sandbox"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.3"
+objc2-foundation = "0.3.2"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "NSApplication",
+    "NSEvent",
+    "NSResponder",
+] }

@@ -5,6 +5,8 @@ members = [
     "crates/velox-mcp",
     "crates/velox-desktop",
 ]
+# velox-app cần CEF (CEF_PATH) + cmake để build nên có workspace riêng, không chạy trong `cargo test --workspace`.
+exclude = ["crates/velox-app"]
 
 [profile.release]
 lto = "thin"

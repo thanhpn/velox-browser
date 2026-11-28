@@ -55,6 +55,22 @@ cargo run -p velox-desktop
 cd packages/mobile-swift-core && swift test
 ```
 
+### Chạy bản desktop với nhân Chromium (macOS, Apple Silicon)
+
+`crates/velox-app` nhúng Chromium qua [CEF](https://github.com/chromiumembedded/cef) bằng [cef-rs](https://github.com/tauri-apps/cef-rs). Crate này có workspace riêng nên `cargo test --workspace` ở gốc không cần CEF.
+
+```bash
+brew install cmake ninja              # một lần
+scripts/setup-cef-macos.sh --run      # lần đầu tải CEF (~360 MB) về ~/.local/share/cef, dựng và mở Velox.app
+scripts/setup-cef-macos.sh --run --url=https://wikipedia.org   # mở thẳng một URL
+```
+
+Profile (cookie, đăng nhập) lưu ở `~/Library/Application Support/Velox`; đặt `VELOX_PROFILE_DIR` để dùng thư mục khác.
+
+**Lỗi đã biết**
+- Khi Quit, cửa sổ đóng ngay nhưng tiến trình nán lại ~10 giây rồi thoát với mã 2 ("Teardown watchdog expired"). Lỗi của CEF trên macOS, `cefclient` gốc cũng bị.
+- Bản debug ký ad-hoc nên có thể bị macOS hỏi mật khẩu Keychain cho "Chromium Safe Storage" sau mỗi lần build lại; app đã bật `--use-mock-keychain` cho bản debug để tránh việc này. Nếu vẫn bị hỏi, chọn **Deny**.
+
 ---
 
 ## 3. Xem & Kiểm thử Bộ Thiết kế Tương tác (`prototypes/`)
