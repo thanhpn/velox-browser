@@ -108,3 +108,8 @@ Mỗi cặp `--accent` (nút chính) + `--accent-on` (chữ trên nút chính) v
 - **Đang tải (Loading):** Dùng khung xương (Skeleton) giữ đúng chiều cao thực tế của thẻ/danh sách tương ứng (`0` dịch chuyển bố cục khi dữ liệu thật về; không dùng vòng xoay giữa màn hình trắng).
 - **Rỗng (Empty):** Phân biệt rõ **"Chưa có dữ liệu"** (mời người dùng thực hiện hành động đầu tiên, kèm nút tạo) với **"Lọc/tìm kiếm không có kết quả"** (kèm nút "Xoá bộ lọc" ngay tại chỗ).
 - **Lỗi (Error):** Hiển thị thông báo tiếng Việt cụ thể theo bảng mã lỗi tập trung (kèm mã lỗi ngắn gọn để tra soát) và luôn có đường thoát (**"Thử lại"** hoặc **"Chuyển sang mô hình dự phòng"**).
+
+---
+
+## 5. Mở rộng Giao diện Thế hệ Mới (Spatial, Fluid & Generative UI)
+Chi tiết kiến trúc **Infinite Spatial Canvas (Semantic Zoom 3 cấp)**, **Velox Dynamic Island + Radial Menu 6 hướng**, **Lò xo giảm chấn tới hạn ($\zeta \approx 0.88$)**, **Micro-Audio Web Audio API (`8ms`, mặc định TẮT)**, **Lego Component Registry (JSON Schema)** và **Anticipatory Trajectory Pre-Wakeup** xem đầy đủ tại [10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md](10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md).

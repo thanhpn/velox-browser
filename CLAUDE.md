@@ -10,7 +10,7 @@
 | Tài liệu | Nội dung |
 |---|---|
 | `docs/01-PRODUCT-ARCHITECTURE-SPEC.md` | Tầm nhìn, kiến trúc Shared Rust Core (`velox-core`) + Native OS Shells (Mac/PC/iOS/Android), 5 Persona, so sánh đối thủ, lộ trình 8 Milestone |
-| `docs/02-FUNCTIONAL-REQUIREMENTS.md` | 95 yêu cầu chức năng (`FR-001`..`FR-095`) chia 12 phân hệ + bảng Test Case Checklist (`TC-001`..`TC-095`) |
+| `docs/02-FUNCTIONAL-REQUIREMENTS.md` | 100 yêu cầu chức năng (`FR-001`..`FR-100`) chia 12 phân hệ + bảng Test Case Checklist (`TC-001`..`TC-100`) |
 | `docs/03-NON-FUNCTIONAL-REQUIREMENTS.md` | 36 yêu cầu phi chức năng (`NFR-001`..`NFR-036`): hiệu năng, pin, hộp cát, mã hoá phần cứng, trợ năng, store policy |
 | `docs/04-DATA-MODEL-SYNC-SPEC.md` | Kiến trúc FFI Rust (`N-API` / `UniFFI`), SQLite WAL + FTS5 + Vector DDL chuẩn chạy thật, giao thức đồng bộ E2EE CRDT |
 | `docs/05-UI-UX-DESIGN-SYSTEM.md` | Hệ thống Design Tokens (Sáng/Tối/Theo hệ thống), thang chữ 6 bậc, bản đồ màn hình Desktop & Mobile Native, 3 trạng thái dữ liệu |
@@ -18,6 +18,7 @@
 | `docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md` | Nghiên cứu tối ưu UI (Spatial Budget >= 88%, 3-Snap Sheet), UX (Browse for Me, Inline Lens) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
 | `docs/08-FRONTIER-LABS-SPEC.md` | Kiến trúc 6+1 tính năng đột phá: Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom, AirHud & `velox-mcp` |
 | `docs/09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md` | 5 thuật toán lõi (Bloom L2, Int8 SIMD, FastCDC, FreezeScore, HLC), tối ưu hiệu năng, giảm ~80% RAM và AI runtime |
+| `docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md` | Spatial Canvas (Semantic Zoom), Fluid Island + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Anticipatory Raycast |
 
 ## Bản đồ Prototype Thiết kế (`prototypes/`)
 
@@ -30,6 +31,7 @@
 | `prototypes/ecosystem-sync.html` | Cổng tải 5 đích cài đặt (Mac/Win/Linux/iOS/Android APK OTA + SHA-256) & ghép đôi E2EE 24 từ / QR |
 | `prototypes/frontier-labs.html` | Phòng thử nghiệm 6+1 tính năng đột phá (Morph, ChronoGit, Shadow Swarm, Cortex & GhostRoom, AirHud & Local MCP) |
 | `prototypes/perf-memory-lab.html` | Mô phỏng toán học `FreezeScore`, ngân sách RAM (-80%), nén nhị phân Int8 260B và đường ống cắt token AI |
+| `prototypes/spatial-fluid-ui.html` | Trải nghiệm Spatial Canvas, Đảo Biến Hình, Radial Menu 6 lát, Quang học `--mx`/`--my`, Web Audio & Lego UI |
 
 ---
 

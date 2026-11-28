@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 9l7 14 7-14h-3.5L16 17.5 12.5 9H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Velox Browser — Spatial Canvas, Fluid Island &amp; Generative UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <script src="./shared/runtime.js"></script>
+  <style>
+    body {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-4);
+    }
+
+    .panel {
+      padding: var(--sp-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+    }
+
+    .seg {
+      display: inline-flex;
+      background-color: var(--surface-2);
+      padding: 2px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      min-height: 32px;
+      padding: 0 var(--sp-2);
+      border: 0;
+      border-radius: var(--r-xs);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] {
+      background-color: var(--surface-1);
+      color: var(--text-primary);
+      box-shadow: var(--elev-1);
+    }
+
+    /* 1. Infinite Spatial Canvas & Semantic Zoom */
+    .canvas-stage {
+      position: relative;
+      min-height: 290px;
+      border-radius: var(--r-lg);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+
+    .canvas-plane {
+      position: absolute;
+      inset: 0;
+      padding: var(--sp-4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+      transition: transform var(--dur-base) var(--ease-out);
+    }
+
+    .sem-node {
+      border-radius: var(--r-md);
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--elev-1);
+      padding: var(--sp-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-1);
+      transition: transform var(--dur-fast) var(--ease-out);
+      max-width: 240px;
+    }
+    .canvas-stage[data-zoom="macro"] .sem-detail,
+    .canvas-stage[data-zoom="macro"] .sem-summary { display: none; }
+    .canvas-stage[data-zoom="macro"] .sem-node {
+      border-radius: var(--r-full);
+      padding: var(--sp-2) var(--sp-3);
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+    }
+    .canvas-stage[data-zoom="mid"] .sem-detail { display: none; }
+
+    /* 2. Fluid Morphing Island & Radial Menu */
+    .island-shell {
+      margin: 0 auto;
+      background-color: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-full);
+      box-shadow: var(--elev-2);
+      padding: var(--sp-2) var(--sp-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      width: 100%;
+      max-width: 280px;
+      transition: max-width var(--dur-base) var(--ease-out), border-radius var(--dur-base) var(--ease-out);
+      flex-wrap: wrap;
+    }
+    .island-shell[data-mode="omnibox"] { max-width: 520px; border-radius: var(--r-md); }
+    .island-shell[data-mode="swarm"] { max-width: 440px; border-color: var(--accent-border); }
+    .island-shell[data-mode="audio"] { max-width: 360px; }
+
+    .radial-pad {
+      position: relative;
+      min-height: 220px;
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px dashed var(--border-strong);
+      display: grid;
+      place-items: center;
+      padding: var(--sp-4);
+      overflow: hidden;
+    }
+    .radial-wheel {
+      position: absolute;
+      width: 204px;
+      height: 204px;
+      border-radius: var(--r-full);
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--elev-3);
+      display: none;
+      place-items: center;
+      z-index: 10;
+    }
+    .radial-wheel[data-open="true"] { display: grid; }
+    .radial-slice {
+      position: absolute;
+      min-height: 30px;
+      padding: 2px 8px;
+      border-radius: var(--r-xs);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-2);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .radial-slice[data-hot="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-on);
+    }
+
+    /* 3. Optical Specular Cards (--mx, --my) & Tactical Sparklines */
+    .specular-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--sp-3);
+    }
+    .specular-card {
+      position: relative;
+      padding: var(--sp-4);
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+      background-image: radial-gradient(
+        220px circle at var(--mx, 50%) var(--my, 50%),
+        var(--accent-soft),
+        transparent 75%
+      );
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+    .specular-card:hover { transform: translateY(-2px); }
+
+    /* 4. Generative Lego UI & Anticipatory Raycast */
+    .lego-bars {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+    .lego-row {
+      display: grid;
+      grid-template-columns: 108px 1fr 78px;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+    .lego-track {
+      height: 14px;
+      border-radius: var(--r-xs);
+      background-color: var(--surface-2);
+      overflow: hidden;
+    }
+    .lego-fill {
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: var(--r-xs);
+    }
+
+    .raycast-arena {
+      padding: var(--sp-4);
+      border-radius: var(--r-md);
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+    }
+    .wake-target {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+    }
+    .wake-target[data-prewarmed="true"] {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    @media (max-width: 860px) {
+      body { padding: var(--sp-3); }
+      .grid-2, .specular-grid { grid-template-columns: 1fr; }
+      .lego-row { grid-template-columns: 90px 1fr 68px; }
+    }
+  </style>
+</head>
+<body>
+  <header style="display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-3); flex-wrap:wrap;">
+    <div>
+      <span class="pill pill-accent">Spec 10 · Spatial, Fluid &amp; Generative UI</span>
+      <h1 class="t-display" style="margin-top:var(--sp-1);">Không gian Ngữ nghĩa, Đảo Biến Hình &amp; Lego UI</h1>
+      <p class="t-body prose-measure" style="color:var(--text-secondary);">
+        Ứng dụng các mô hình tương tác vi mô vào vỏ trình duyệt Velox mà vẫn giữ tốc độ &le; 16ms và chuẩn trợ năng WCAG AA.
+      </p>
+    </div>
+    <label class="btn" style="cursor:pointer;">
+      <input type="checkbox" id="chk-audio" />
+      <span id="audio-label">Âm thanh cơ học 8ms: Đang tắt</span>
+    </label>
+  </header>
+
+  <div id="sf-ready" style="display:flex; flex-direction:column; gap:var(--sp-4);">
+    <!-- 1. Infinite Spatial Canvas & Semantic Zoom -->
+    <section class="card panel" aria-labelledby="canvas-title">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+        <div>
+          <h2 class="t-title" id="canvas-title">1. Infinite Spatial Canvas &amp; 3-Level Semantic Zoom (velox://canvas)</h2>
+          <p class="t-caption" id="culling-info">Viewport Culling: 3 / 3 cụm hiển thị · Kéo nền để di chuyển không gian</p>
+        </div>
+        <div class="seg" role="group" aria-label="Chọn cấp độ Semantic Zoom">
+          <button type="button" data-zoom-btn="macro" aria-pressed="false">0.35x Toàn cảnh DAG</button>
+          <button type="button" data-zoom-btn="mid" aria-pressed="false">0.70x Thẻ Tóm tắt</button>
+          <button type="button" data-zoom-btn="detail" aria-pressed="true">1.00x Tương tác Trực tiếp</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvas-stage" data-zoom="detail">
+        <div class="canvas-plane" id="canvas-plane">
+          <article class="sem-node">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+              <span class="t-label">Space: Kỹ thuật</span>
+              <span class="pill pill-accent mono">4 tab</span>
+            </div>
+            <p class="t-caption sem-summary">Tài liệu velox-core + PR #482 · Tiết kiệm 495 MB</p>
+            <div class="sem-detail" style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
+              <button type="button" class="btn btn-soft" style="min-height:30px;">Mở Split-View</button>
+              <button type="button" class="btn" style="min-height:30px;">Branch</button>
+            </div>
+          </article>
+
+          <article class="sem-node">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+              <span class="t-label">Space: Nghiên cứu</span>
+              <span class="pill mono">7 bài</span>
+            </div>
+            <p class="t-caption sem-summary">WebMCP + Prefix Caching · Đã đồng bộ E2EE</p>
+            <div class="sem-detail" style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
+              <button type="button" class="btn btn-soft" style="min-height:30px;">Dịch Song Ngữ</button>
+              <button type="button" class="btn" style="min-height:30px;">@tabs</button>
+            </div>
+          </article>
+
+          <article class="sem-node">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+              <span class="t-label">Space: Tài chính</span>
+              <span class="pill pill-success mono">Live</span>
+            </div>
+            <p class="t-caption sem-summary">2 bảng báo cáo quý · Keep-Alive đang bật</p>
+            <div class="sem-detail" style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
+              <button type="button" class="btn btn-soft" style="min-height:30px;">Xuất CSV</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- 2. Fluid Morphing Island & 6-Slice Radial Menu -->
+      <section class="card panel" aria-labelledby="fluid-title">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+          <h2 class="t-title" id="fluid-title">2. Đảo Biến Hình &amp; Radial Menu 6 Lát</h2>
+          <div class="seg" role="group" aria-label="Chế độ viên nang">
+            <button type="button" data-island="compact" aria-pressed="true">URL 32px</button>
+            <button type="button" data-island="omnibox" aria-pressed="false">Omnibox</button>
+            <button type="button" data-island="swarm" aria-pressed="false">Swarm 3/4</button>
+            <button type="button" data-island="audio" aria-pressed="false">Audio</button>
+          </div>
+        </div>
+
+        <div class="island-shell" id="island-shell" data-mode="compact">
+          <span class="pill pill-accent mono" id="island-badge">https</span>
+          <span class="t-label" id="island-text">docs.velox.dev</span>
+          <span class="t-caption mono" id="island-right">0ms</span>
+        </div>
+
+        <div class="radial-pad" id="radial-pad">
+          <div style="text-align:center; display:flex; flex-direction:column; gap:var(--sp-2); align-items:center;">
+            <span class="t-caption" id="radial-feedback">Bấm vào vùng này (hoặc nhấn nút) để mở Radial Menu 6 hướng ngay tại con trỏ</span>
+            <button type="button" class="btn btn-soft" id="btn-open-radial">Mở Radial Menu tại tâm</button>
+          </div>
+
+          <div class="radial-wheel" id="radial-wheel" data-open="false" role="menu" aria-label="Menu tròn 6 hướng">
+            <button type="button" class="radial-slice" data-angle="0" style="top:10px;" data-cmd="Dịch song ngữ">Dịch</button>
+            <button type="button" class="radial-slice" data-angle="60" style="top:46px; right:10px;" data-cmd="Tóm tắt 3 ý">Tóm tắt</button>
+            <button type="button" class="radial-slice" data-angle="120" style="bottom:46px; right:10px;" data-cmd="Chia đôi tab">Split</button>
+            <button type="button" class="radial-slice" data-angle="180" style="bottom:10px;" data-cmd="Đóng băng tab">Ngủ</button>
+            <button type="button" class="radial-slice" data-angle="240" style="bottom:46px; left:10px;" data-cmd="Lưu ChronoGit">Commit</button>
+            <button type="button" class="radial-slice" data-angle="300" style="top:46px; left:10px;" data-cmd="Hỏi AI @tab">Hỏi AI</button>
+            <button type="button" class="btn" id="btn-radial-cancel" style="min-height:36px; border-radius:var(--r-full);">Huỷ</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Optical Specular Cards & Tactical Sparklines -->
+      <section class="card panel" aria-labelledby="hud-title">
+        <div>
+          <h2 class="t-title" id="hud-title">3. Buồng Lái Quang Học (--mx, --my) &amp; Sparklines</h2>
+          <p class="t-caption">Rê chuột qua thẻ để xem nguồn sáng viền radial-gradient &amp; số liệu tabular-nums không rung chữ</p>
+        </div>
+
+        <div class="specular-grid" id="specular-grid">
+          <div class="specular-card">
+            <span class="t-caption">Thời gian phản hồi</span>
+            <span class="t-title mono">11.4 ms</span>
+            <svg width="100%" height="26" viewBox="0 0 120 26" aria-hidden="true">
+              <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="2,20 22,17 42,19 62,12 82,14 102,8 118,6" />
+            </svg>
+            <span class="t-caption">Chuẩn 120Hz frame</span>
+          </div>
+
+          <div class="specular-card">
+            <span class="t-caption">Prefix Cache Hit</span>
+            <span class="t-title mono">84.6 %</span>
+            <svg width="100%" height="26" viewBox="0 0 120 26" aria-hidden="true">
+              <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="2,22 22,18 42,15 62,11 82,9 102,7 118,5" />
+            </svg>
+            <span class="t-caption">Tiết kiệm token BYOK</span>
+          </div>
+
+          <div class="specular-card">
+            <span class="t-caption">Lọc mạng Bloom L2</span>
+            <span class="t-title mono">38 µs</span>
+            <svg width="100%" height="26" viewBox="0 0 120 26" aria-hidden="true">
+              <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="2,12 22,14 42,11 62,13 82,10 102,11 118,9" />
+            </svg>
+            <span class="t-caption">150,000 luật ABPVN</span>
+          </div>
+        </div>
+
+        <div class="card" style="padding:var(--sp-3); background:var(--surface-3); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--sp-2);">
+          <span class="t-caption">Kiểm chứng Spring &zeta; &approx; 0.88 &amp; Optical Shaders · Tắt tự động khi Reduced Motion</span>
+          <button type="button" class="btn btn-soft" id="btn-test-sound">Thử chạm cơ học</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. Schema-Driven Generative Lego UI & Anticipatory Raycasting -->
+    <section class="card panel" aria-labelledby="lego-title">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+        <div>
+          <h2 class="t-title" id="lego-title">4. Giao diện Tự Lắp Ráp Từ JSON Schema (Lego UI) &amp; Đọc Vị Quỹ Đạo</h2>
+          <p class="t-caption">LLM chỉ trả về JSON Schema chuẩn (0 HTML tự do, 0 eval) để lắp ráp widget + dự đoán click đánh thức Tab ngủ</p>
+        </div>
+        <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+          <button type="button" class="btn" id="btn-toggle-schema">Xem JSON Schema</button>
+          <button type="button" class="btn btn-primary" id="btn-pin-lego">Ghim lên velox://newtab</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Generated Lego Widget -->
+        <div class="card" style="padding:var(--sp-4); background:var(--surface-3); display:flex; flex-direction:column; gap:var(--sp-3);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-wrap:wrap;">
+            <span class="pill pill-accent">Widget Tự Sinh · FormulaSlider + BarChart</span>
+            <span class="t-caption mono" id="lego-pin-status">Tạm thời (Ephemeral)</span>
+          </div>
+          <div>
+            <label class="t-label" for="sl-traffic">Mô phỏng lưu lượng Server tuần tới: <span class="mono" id="val-traffic">1.5x</span></label>
+            <input id="sl-traffic" type="range" min="1" max="4" step="0.5" value="1.5" style="width:100%;" />
+          </div>
+          <div class="lego-bars" id="lego-bars"></div>
+          <pre id="lego-schema-box" style="display:none; font-family:var(--font-mono); font-size:var(--fs-caption); padding:var(--sp-3); border-radius:var(--r-sm); background:var(--surface-1); border:1px solid var(--border-subtle); overflow-x:auto;">{
+  "component": "FormulaSlider + MonochromeBarChart",
+  "formula": { "baseValues": [42, 68, 31], "unit": "$/tháng" }
+}</pre>
+        </div>
+
+        <!-- Anticipatory Trajectory Raycasting -->
+        <div class="raycast-arena" id="raycast-arena">
+          <div style="display:flex; flex-direction:column; gap:var(--sp-1); max-width:260px;">
+            <span class="t-label">Khu vực Dự đoán Quỹ đạo (Aim Prediction)</span>
+            <p class="t-caption">Rê chuột từ trái hướng về phía Tab Ngủ bên phải (hoặc bấm kiểm thử) để kích hoạt Speculative Pre-Wakeup trước 120ms.</p>
+            <button type="button" class="btn btn-soft" id="btn-sim-raycast" style="align-self:flex-start;">Giả lập quỹ đạo cắt đích</button>
+          </div>
+
+          <div class="wake-target" id="wake-target" data-prewarmed="false">
+            <span class="pill" id="wake-badge">Tab Ngủ #3 · Zzz</span>
+            <span class="t-label">Benchmark SQLite Vector</span>
+            <span class="t-caption mono" id="wake-status">Chưa đánh thức · -310 MB</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Loading / Empty / Error states -->
+  <div id="sf-loading" style="display:none; flex-direction:column; gap:var(--sp-3);">
+    <div class="skeleton" style="height:280px;"></div>
+    <div class="grid-2"><div class="skeleton" style="height:260px;"></div><div class="skeleton" style="height:260px;"></div></div>
+  </div>
+  <div id="sf-empty" style="display:none;">
+    <div class="state-box">
+      <h2 class="t-heading">Chưa có Widget hoặc Cụm Không gian nào</h2>
+      <p class="t-body">Mở tối thiểu 2 tab hoặc đặt câu hỏi phân tích số liệu để lắp ráp bảng điều khiển tự sinh tại chỗ.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Khởi tạo Không gian Mẫu</button>
+    </div>
+  </div>
+  <div id="sf-error" style="display:none;">
+    <div class="state-box state-box-error">
+      <h2 class="t-heading">Dữ liệu tự sinh sai Schema (GEN_UI_SCHEMA_INVALID)</h2>
+      <p class="t-body" style="color:inherit;">Phản hồi JSON từ mô hình không khớp Lego Registry nên hệ thống đã chặn render và rơi về văn bản thuần an toàn.</p>
+      <button type="button" class="btn btn-primary" onclick="VeloxProto.setState({dataState:'ready'})">Thử lắp ráp lại</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Procedural Web Audio (8ms mechanical click, muted by default, auto-stops on blur/hidden)
+      var audioEnabled = false;
+      var audioCtx = null;
+      var chkAudio = document.getElementById('chk-audio');
+      var audioLabel = document.getElementById('audio-label');
+
+      function playMicroClick(freq) {
+        if (!audioEnabled) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq || 640;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.01);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.012);
+        } catch (_) {}
+      }
+
+      chkAudio.addEventListener('change', function () {
+        audioEnabled = chkAudio.checked;
+        audioLabel.textContent = audioEnabled ? 'Âm thanh cơ học 8ms: Đang bật (<=10%)' : 'Âm thanh cơ học 8ms: Đang tắt';
+        if (audioEnabled) playMicroClick(720);
+      });
+      window.addEventListener('blur', function () { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(function(){}); });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(function(){});
+      });
+      document.getElementById('btn-test-sound').addEventListener('click', function () {
+        if (!audioEnabled) {
+          chkAudio.checked = true;
+          audioEnabled = true;
+          audioLabel.textContent = 'Âm thanh cơ học 8ms: Đang bật (<=10%)';
+        }
+        playMicroClick(580);
+      });
+
+      // 1. Semantic Zoom + Drag Pan
+      var stage = document.getElementById('canvas-stage');
+      var plane = document.getElementById('canvas-plane');
+      var panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+
+      document.querySelectorAll('[data-zoom-btn]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var z = btn.getAttribute('data-zoom-btn');
+          stage.setAttribute('data-zoom', z);
+          document.querySelectorAll('[data-zoom-btn]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+          playMicroClick(z === 'detail' ? 760 : 520);
+        });
+      });
+      stage.addEventListener('pointerdown', function (ev) {
+        if (ev.target.closest('button')) return;
+        dragging = true; startX = ev.clientX - panX; startY = ev.clientY - panY;
+      });
+      window.addEventListener('pointermove', function (ev) {
+        if (!dragging) return;
+        panX = Math.max(-80, Math.min(80, ev.clientX - startX));
+        panY = Math.max(-40, Math.min(40, ev.clientY - startY));
+        plane.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0)';
+      });
+      window.addEventListener('pointerup', function () { dragging = false; });
+
+      // 2. Fluid Morphing Island + Radial Menu
+      var island = document.getElementById('island-shell');
+      var islandMeta = {
+        compact: ['https', 'docs.velox.dev', '0ms'],
+        omnibox: ['AI @tabs', 'So sánh 3 server + mô phỏng tải...', 'Enter'],
+        swarm: ['Swarm', '3 / 4 Phân thân hoàn tất', 'Chờ CAPTCHA #4'],
+        audio: ['Audio 1.25x', 'Đang đọc: WebMCP Spec', 'Tạm dừng']
+      };
+      document.querySelectorAll('[data-island]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-island');
+          island.setAttribute('data-mode', m);
+          document.getElementById('island-badge').textContent = islandMeta[m][0];
+          document.getElementById('island-text').textContent = islandMeta[m][1];
+          document.getElementById('island-right').textContent = islandMeta[m][2];
+          document.querySelectorAll('[data-island]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+          playMicroClick(680);
+        });
+      });
+
+      var radialPad = document.getElementById('radial-pad');
+      var wheel = document.getElementById('radial-wheel');
+      var radialFeedback = document.getElementById('radial-feedback');
+      function openRadial() { wheel.setAttribute('data-open', 'true'); playMicroClick(640); }
+      document.getElementById('btn-open-radial').addEventListener('click', openRadial);
+      radialPad.addEventListener('contextmenu', function (ev) { ev.preventDefault(); openRadial(); });
+      document.getElementById('btn-radial-cancel').addEventListener('click', function () {
+        wheel.setAttribute('data-open', 'false');
+        radialFeedback.textContent = 'Đã huỷ an toàn trong vùng tâm chết (r < 24px)';
+      });
+      wheel.addEventListener('mousemove', function (ev) {
+        var r = wheel.getBoundingClientRect();
+        var dx = ev.clientX - (r.left + r.width / 2);
+        var dy = ev.clientY - (r.top + r.height / 2);
+        var dist = Math.hypot(dx, dy);
+        var deg = (Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360;
+        wheel.querySelectorAll('.radial-slice').forEach(function (s) {
+          var a = parseFloat(s.getAttribute('data-angle'));
+          var diff = Math.min(Math.abs(deg - a), 360 - Math.abs(deg - a));
+          s.setAttribute('data-hot', String(dist >= 24 && diff < 30));
+        });
+      });
+      wheel.querySelectorAll('.radial-slice').forEach(function (s) {
+        s.addEventListener('click', function () {
+          wheel.setAttribute('data-open', 'false');
+          radialFeedback.textContent = 'Đã thực thi lệnh Radial: ' + s.getAttribute('data-cmd');
+          playMicroClick(820);
+        });
+      });
+
+      // 3. Cursor Specular Lighting (--mx, --my)
+      document.querySelectorAll('.specular-card').forEach(function (card) {
+        card.addEventListener('mousemove', function (ev) {
+          var rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', (ev.clientX - rect.left) + 'px');
+          card.style.setProperty('--my', (ev.clientY - rect.top) + 'px');
+        });
+      });
+
+      // 4. Schema-Driven Generative Lego UI (Safe parameterized formula)
+      var slTraffic = document.getElementById('sl-traffic');
+      var servers = [
+        { name: 'Node HN-01', base: 42 },
+        { name: 'Node SG-02', base: 68 },
+        { name: 'Node US-03', base: 31 }
+      ];
+      function renderLego() {
+        var mult = parseFloat(slTraffic.value) || 1.5;
+        document.getElementById('val-traffic').textContent = mult.toFixed(1) + 'x';
+        document.getElementById('lego-bars').innerHTML = servers.map(function (srv) {
+          var cost = srv.base * mult;
+          var pct = Math.min(100, Math.round((cost / (68 * 4)) * 100));
+          return '<div class="lego-row">' +
+            '<span class="t-label">' + srv.name + '</span>' +
+            '<div class="lego-track"><div class="lego-fill" style="width:' + pct + '%;"></div></div>' +
+            '<span class="t-caption mono">$' + cost.toFixed(0) + '/tháng</span>' +
+          '</div>';
+        }).join('');
+      }
+      slTraffic.addEventListener('input', renderLego);
+      renderLego();
+
+      document.getElementById('btn-toggle-schema').addEventListener('click', function () {
+        var box = document.getElementById('lego-schema-box');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      });
+      document.getElementById('btn-pin-lego').addEventListener('click', function () {
+        document.getElementById('lego-pin-status').textContent = 'Đã ghim lên velox://newtab';
+        playMicroClick(780);
+      });
+
+      // Anticipatory Trajectory Raycasting
+      var arena = document.getElementById('raycast-arena');
+      var wakeTarget = document.getElementById('wake-target');
+      var lastX = null;
+      function triggerPrewarm() {
+        wakeTarget.setAttribute('data-prewarmed', 'true');
+        document.getElementById('wake-badge').className = 'pill pill-success';
+        document.getElementById('wake-badge').textContent = 'Pre-warming Renderer (-120ms)';
+        document.getElementById('wake-status').textContent = 'Đang nạp trước V8 snapshot...';
+      }
+      arena.addEventListener('mousemove', function (ev) {
+        if (lastX !== null && ev.clientX - lastX > 6) {
+          var rect = wakeTarget.getBoundingClientRect();
+          if (ev.clientX < rect.left && ev.clientX > rect.left - 180) triggerPrewarm();
+        }
+        lastX = ev.clientX;
+      });
+      document.getElementById('btn-sim-raycast').addEventListener('click', triggerPrewarm);
+
+      function syncState(state) {
+        document.getElementById('sf-ready').style.display = state.dataState === 'ready' ? 'flex' : 'none';
+        document.getElementById('sf-loading').style.display = state.dataState === 'loading' ? 'flex' : 'none';
+        document.getElementById('sf-empty').style.display = state.dataState === 'empty' ? 'block' : 'none';
+        document.getElementById('sf-error').style.display = state.dataState === 'error' ? 'block' : 'none';
+      }
+      window.addEventListener('velox:statechange', function (ev) { syncState(ev.detail); });
+      syncState(VeloxProto.getState());
+    })();
+  </script>
+</body>
+</html>

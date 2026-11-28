@@ -25,7 +25,7 @@ velox-browser/
 | STT | Tài liệu | Phạm vi bao phủ |
 |---|---|---|
 | 01 | [01-PRODUCT-ARCHITECTURE-SPEC.md](docs/01-PRODUCT-ARCHITECTURE-SPEC.md) | Bài toán thị trường, kiến trúc 4 HĐH, giải pháp vượt rào Apple/Google, 5 Persona, so sánh đối thủ, lộ trình 8 Milestone & Out of Scope |
-| 02 | [02-FUNCTIONAL-REQUIREMENTS.md](docs/02-FUNCTIONAL-REQUIREMENTS.md) | 95 yêu cầu chức năng (`FR-001` → `FR-095`) chia 12 phân hệ + Bảng Test Case Checklist (`TC-001` → `TC-095`) ánh xạ 1:1 |
+| 02 | [02-FUNCTIONAL-REQUIREMENTS.md](docs/02-FUNCTIONAL-REQUIREMENTS.md) | 100 yêu cầu chức năng (`FR-001` → `FR-100`) chia 12 phân hệ + Bảng Test Case Checklist (`TC-001` → `TC-100`) ánh xạ 1:1 |
 | 03 | [03-NON-FUNCTIONAL-REQUIREMENTS.md](docs/03-NON-FUNCTIONAL-REQUIREMENTS.md) | 36 yêu cầu phi chức năng (`NFR-001` → `NFR-036`): độ trễ, bộ nhớ, pin di động, bảo mật phần cứng, WCAG AA, Store compliance |
 | 04 | [04-DATA-MODEL-SYNC-SPEC.md](docs/04-DATA-MODEL-SYNC-SPEC.md) | FFI Rust Core, SQLite WAL + FTS5 + Vector DDL hoàn chỉnh, chỉ mục tường minh, cập nhật nguyên tử, đồng bộ CRDT E2EE |
 | 05 | [05-UI-UX-DESIGN-SYSTEM.md](docs/05-UI-UX-DESIGN-SYSTEM.md) | Hệ thống Design Tokens (3 trạng thái nền, 5 màu nhấn Persona), thang chữ 6 bậc, đặc tả màn hình Desktop & Mobile Native |
@@ -33,6 +33,7 @@ velox-browser/
 | 07 | [07-UI-UX-AI-OPTIMIZATION-RESEARCH.md](docs/07-UI-UX-AI-OPTIMIZATION-RESEARCH.md) | Nghiên cứu chuyên sâu & đặc tả tối ưu UI (Spatial Budget >= 88%), UX (Ambient & Browse for Me) và AI Core (Prefix Cache, Int8 Vector, Phòng thủ 4 lớp) |
 | 08 | [08-FRONTIER-LABS-SPEC.md](docs/08-FRONTIER-LABS-SPEC.md) | Đặc tả khả thi & kiến trúc 6+1 tính năng đột phá: Velox Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom E2EE, AirHud & `velox-mcp` |
 | 09 | [09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md](docs/09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md) | Phân tích toán học 5 thuật toán lõi, công nghệ hiệu năng đa tiến trình, kiến trúc giảm ~80% RAM và tối ưu hoá AI/KV-Cache/GBNF |
+| 10 | [10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md](docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md) | Đặc tả Spatial Canvas (Semantic Zoom), Đảo Biến Hình + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Đọc vị Quỹ đạo |
 
 ---
 
@@ -52,3 +53,4 @@ Sau đó mở trình duyệt tới:
 - `http://localhost:8765/prototypes/ecosystem-sync.html` — Trang tải 5 nền tảng (kèm SHA-256 APK OTA) & Ghép đôi đồng bộ E2EE 24 từ / QR.
 - `http://localhost:8765/prototypes/frontier-labs.html` — Phòng thử nghiệm tương tác 6+1 tính năng đột phá (Morph, ChronoGit, Shadow Swarm, Cortex & GhostRoom, AirHud & Local MCP).
 - `http://localhost:8765/prototypes/perf-memory-lab.html` — Phòng mô phỏng định lượng Thuật toán (`FreezeScore`, `Int8` 260-byte SIMD), Ngân sách RAM & Đường ống AI.
+- `http://localhost:8765/prototypes/spatial-fluid-ui.html` — Phòng trải nghiệm Spatial Canvas, Đảo Biến Hình + Radial Menu, Quang học `--mx`/`--my`, Lego UI & Anticipatory Raycast.

@@ -1,6 +1,6 @@
 # 02. Đặc tả Yêu cầu Chức năng (Functional Requirements) — Velox Browser
 
-Tài liệu định nghĩa đầy đủ **95 yêu cầu chức năng (`FR-001` → `FR-095`)** phân thành **12 phân hệ** cho cả 4 nền tảng (**Desktop Mac/PC/Linux**, **iOS**, **Android**) cùng **Bảng Test Case Checklist (`TC-001` → `TC-095`)** ánh xạ 1:1.
+Tài liệu định nghĩa đầy đủ **100 yêu cầu chức năng (`FR-001` → `FR-100`)** phân thành **12 phân hệ** cho cả 4 nền tảng (**Desktop Mac/PC/Linux**, **iOS**, **Android**) cùng **Bảng Test Case Checklist (`TC-001` → `TC-100`)** ánh xạ 1:1.
 
 > **Quy ước mức ưu tiên:** **P0** (Bắt buộc có ở bản phát hành V1), **P1** (Khác biệt chiến lược đưa vào ngay sau lõi P0 của V1), **P2** (Mở rộng nâng cao cuối V1 hoặc V2).
 
@@ -182,10 +182,15 @@ Tài liệu định nghĩa đầy đủ **95 yêu cầu chức năng (`FR-001` �
 | **FR-093** | Cầu Nối Tiện ích Mỏng Cho Trình duyệt Khác (`Companion Bridge`) | Desktop | Cho phép Chrome/Safari Thin Extension đẩy bài đọc qua Native Messaging về `velox-core` để dùng chung kho Cortex Ambient RAG và ChronoGit trước khi chuyển hẳn trình duyệt. | P2 | Bấm lưu bài từ Chrome Extension ghi thành công vào `chrono_snapshots` và `semantic_embeddings` của Velox. |
 | **FR-094** | Đồ thị Tri thức Tự Động (*velox://memory Knowledge Graph*) | All | Tự động gom cụm các trang đã đọc trong `7 / 30` ngày gần nhất thành bản đồ chủ đề cục bộ hoàn toàn ngoại tuyến, bấm nút chủ đề lọc nhanh các bài liên quan. | P2 | Ngắt mạng mở `velox://memory` hiển thị cụm chủ đề từ dữ liệu cục bộ trong `<= 150ms`. |
 | **FR-095** | Thu hồi Quyền MCP & Hạn mức Phân thân Tức thì | Desktop | Cho phép thu hồi client MCP hoặc cắt toàn bộ cụm Shadow Swarm chỉ với 1 cú nhấp / phím `Esc`, ghi dấu `revoked_at` vào `mcp_client_grants`. | P1 | Bấm thu hồi client ngay lập tức từ chối các lệnh MCP tiếp theo với mã lỗi xác thực. |
+| **FR-096** | Màn hình Tổng quan Không gian & Thu phóng Ngữ nghĩa (`velox://canvas`) | Desktop / Mobile | Chuyển đổi sang mặt phẳng 2D (`⌘M`) áp dụng Viewport Frustum Culling (`<= 500` node) và biến đổi cấu trúc theo 3 cấp Zoom (`<0.45` cụm chấm DAG · `0.45–0.90` tóm tắt · `>=0.90` tương tác trực tiếp). | P2 | Kéo pan mượt `>= 60 fps` với 200 thẻ; chuyển 3 cấp zoom đổi đúng cấu trúc hiển thị của thẻ. |
+| **FR-097** | Đảo Biến Hình (`Velox Dynamic Island`) & Radial Menu 6 Lát | All | Hợp nhất URL, tiến trình Swarm/Tải file và Audio vào viên nang biến hình; mở menu tròn 6 hướng tại vị trí con trỏ với vùng tâm chết `r < 24px` để huỷ an toàn. | P1 | Chuyển đổi 4 hình thái mượt `<= 220ms`; thả chuột trong bán kính `< 24px` huỷ lệnh mà không kích hoạt tác vụ. |
+| **FR-098** | Giao diện Tự Lắp Ráp Từ JSON Schema (`Velox Lego Registry`) | All | LLM trả về JSON Schema chuẩn (`MetricRow`, `MonochromeBarChart`, `FormulaSlider` tham số an toàn không `eval`, `ComparisonTable`), frontend tự lắp ghép tại chỗ và cho phép ghim lên `velox://newtab`. | P1 | Từ chối mọi payload chứa thẻ `<script>` hoặc sai schema; kéo thanh trượt mô phỏng tính lại bảng số liệu `<= 16ms`. |
+| **FR-099** | Đọc Vị Quỹ đạo Chuột Đánh Thức Trước Tab Ngủ (`Anticipatory Pre-Wakeup`) | Desktop | Tính vector vận tốc & giảm tốc từ 3 khung hình chuột gần nhất; khi tia hướng vào Tab ngủ trong `100–150ms` tới (sau debounce `250ms`), đánh thức trước renderer để click đạt `0ms` chờ. | P2 | Di chuyển chuột hướng về tab ngủ làm kích hoạt trạng thái `Pre-warming` trước khi click; lướt nhanh ngang qua không đánh thức nhầm. |
+| **FR-100** | Buồng Lái Quang Học (`--mx`/`--my`), Sparklines & Micro-Audio / Haptics | All | Cập nhật viền sáng quang học theo chuột không dùng blur nặng, hiển thị Sparklines `tabular-nums`, và tổng hợp âm thanh Web Audio `6–12ms` (`<= 12%` âm lượng, mặc định TẮT, ngắt khi mất focus). | P2 | Mặc định mở app không phát âm thanh; bật công tắc chạm nút phát xung `8ms` và tự ngắt khi chuyển cửa sổ khác. |
 
 ---
 
-## Bảng Test Case Checklist (Ánh xạ 1:1 cho `FR-001` → `FR-095`)
+## Bảng Test Case Checklist (Ánh xạ 1:1 cho `FR-001` → `FR-100`)
 
 | Mã TC | FR liên kết | Loại kiểm thử | Đầu vào & Kịch bản kiểm thử | Kết quả kỳ vọng | Trạng thái |
 |---|---|---|---|---|---|
@@ -284,3 +289,8 @@ Tài liệu định nghĩa đầy đủ **95 yêu cầu chức năng (`FR-001` �
 | `TC-093` | `FR-093` | Integration Bridge | Gửi payload bài đọc từ Thin Companion Extension qua Native Messaging | Ghi thành công vào `chrono_snapshots` và `semantic_embeddings` | Chưa chạy |
 | `TC-094` | `FR-094` | Offline E2E | Ngắt mạng và mở trang `velox://memory` Knowledge Graph | Hiển thị các cụm chủ đề từ dữ liệu cục bộ trong `<= 150ms` | Chưa chạy |
 | `TC-095` | `FR-095` | Security + Integration | Bấm thu hồi client trong `mcp_client_grants` rồi gửi request MCP tiếp theo | Request bị từ chối ngay với mã lỗi xác thực | Chưa chạy |
+| `TC-096` | `FR-096` | UI E2E Performance | Nạp 200 node vào `velox://canvas`, pan và đổi zoom qua `0.35x`, `0.70x`, `1.00x` | Culling chỉ render node trong khung nhìn, chuyển đúng 3 cấu trúc ngữ nghĩa | Chưa chạy |
+| `TC-097` | `FR-097` | UI E2E | Mở Radial Menu 6 lát, rê vào tâm `r < 24px` thả ra, rồi rê sang lát "Dịch" | Thả ở tâm không chạy lệnh; chọn lát "Dịch" kích hoạt đúng tác vụ | Chưa chạy |
+| `TC-098` | `FR-098` | Security + Unit UI | Đưa payload chứa `<script>alert(1)</script>` vs JSON Schema `FormulaSlider` hợp lệ | Payload `<script>` bị từ chối fallback text; JSON hợp lệ dựng thanh trượt chạy mượt | Chưa chạy |
+| `TC-099` | `FR-099` | Unit + UI E2E | Di chuột chậm hướng về Tab ngủ với debounce `250ms` vs lướt ngang nhanh | Hướng đúng kích hoạt `Pre-warming`; lướt nhanh không kích hoạt | Chưa chạy |
+| `TC-100` | `FR-100` | Accessibility + UI | Kiểm tra mặc định Audio tắt, bật Audio test rồi chuyển tab (`blur`), bật `reduced-motion` | Mặc định im lặng; ngắt ngay khi `blur`; `reduced-motion` tắt hiệu ứng quang học | Chưa chạy |
