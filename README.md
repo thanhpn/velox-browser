@@ -25,7 +25,7 @@ velox-browser/
 **Alpha, chưa dùng hằng ngày được.** Đặc tả và prototype đã đủ; phần code mới ở mức lõi có test:
 
 - `velox-core`, `velox-mcp`, `mobile-swift-core`: chạy và có test.
-- `velox-desktop`: shell UI và API chạy được, nhưng **chưa hiển thị trang web bên ngoài trong tab** — đang chuyển sang nhúng Chromium bằng CEF.
+- Desktop (macOS): `Velox.app` chạy shell UI của `velox-desktop` và hiển thị trang web thật trong tab bằng Chromium nhúng qua CEF (`crates/velox-app`), có chia đôi màn hình. Chưa có: chặn quảng cáo/tracker trong trang thật, đóng/huỷ tab phía native, bản Windows/Linux.
 - iOS / Android: mới có lõi, chưa có app hoàn chỉnh.
 
 Đóng góp (issue, PR) đều được hoan nghênh.
@@ -59,6 +59,8 @@ cd packages/mobile-swift-core && swift test
 
 `crates/velox-app` nhúng Chromium qua [CEF](https://github.com/chromiumembedded/cef) bằng [cef-rs](https://github.com/tauri-apps/cef-rs). Crate này có workspace riêng nên `cargo test --workspace` ở gốc không cần CEF.
 
+Shell UI (HTML do `velox-desktop` phục vụ trên cổng loopback) phủ cả cửa sổ; trang web của mỗi tab là một BrowserView riêng đặt đè đúng vào vùng nội dung mà shell báo qua `POST /api/native/views`. CEF chạy kiểu Alloy vì kiểu Chrome chỉ cho một BrowserView mỗi cửa sổ.
+
 ```bash
 brew install cmake ninja              # một lần
 scripts/setup-cef-macos.sh --run      # lần đầu tải CEF (~360 MB) về ~/.local/share/cef, dựng và mở Velox.app
@@ -68,7 +70,6 @@ scripts/setup-cef-macos.sh --run --url=https://wikipedia.org   # mở thẳng m�
 Profile (cookie, đăng nhập) lưu ở `~/Library/Application Support/Velox`; đặt `VELOX_PROFILE_DIR` để dùng thư mục khác.
 
 **Lỗi đã biết**
-- Khi Quit, cửa sổ đóng ngay nhưng tiến trình nán lại ~10 giây rồi thoát với mã 2 ("Teardown watchdog expired"). Lỗi của CEF trên macOS, `cefclient` gốc cũng bị.
 - Bản debug ký ad-hoc nên có thể bị macOS hỏi mật khẩu Keychain cho "Chromium Safe Storage" sau mỗi lần build lại; app đã bật `--use-mock-keychain` cho bản debug để tránh việc này. Nếu vẫn bị hỏi, chọn **Deny**.
 
 ---

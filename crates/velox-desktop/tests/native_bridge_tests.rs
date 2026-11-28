@@ -23,7 +23,7 @@ async fn http(base_url: &str, method: &str, path: &str, body: &str) -> (u16, Str
 }
 
 async fn start(native: Option<NativeViewSink>) -> (String, velox_desktop::HostHandle) {
-    let host = Host::bind(HostOptions { in_memory: true }, native).await;
+    let host = Host::bind(HostOptions { in_memory: true, data_dir: None }, native).await;
     let base_url = host.base_url.clone();
     let handle = host.handle();
     tokio::spawn(host.serve());

@@ -1,14 +1,42 @@
-//! App CEF, cửa sổ và client của Velox. Mọi callback ở đây chạy trên thread UI của CEF.
+//! App CEF, cửa sổ và client của Velox. Callback CEF ở đây chạy trên thread UI của CEF.
 //! Cấu trúc port từ `cefsimple` của cef-rs (Apache-2.0 OR MIT).
+//!
+//! Bố cục: shell UI (HTML do velox-desktop phục vụ) là một BrowserView phủ cả cửa sổ.
+//! Trang web của mỗi tab là một BrowserView riêng, đặt đè (overlay) đúng vào ô giữ chỗ
+//! mà shell báo qua `POST /api/native/views`.
 
 use cef::*;
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+use velox_desktop::{HostHandle, NativeView};
 
-const DEFAULT_URL: &str = "https://example.com/";
+static HOST: OnceLock<(String, HostHandle)> = OnceLock::new();
+
+/// Ghi nhận server shell UI; gọi một lần trước khi khởi tạo CEF.
+pub fn set_host(base_url: String, handle: HostHandle) {
+    let _ = HOST.set((base_url, handle));
+}
+
+/// Gọi từ thread của server: chuyển danh sách vùng web sang thread UI của CEF.
+pub fn post_native_views(views: Vec<NativeView>) {
+    let mut task = ApplyViewsTask::new(views);
+    post_task(ThreadId::UI, Some(&mut task));
+}
+
+/// Trang web của một tab, vẽ đè lên shell.
+struct TabView {
+    view: BrowserView,
+    overlay: OverlayController,
+    /// URL tab đang trỏ tới (do shell yêu cầu hoặc trang tự chuyển tới); khác thì mới tải lại.
+    url: String,
+}
 
 thread_local! {
     /// Các browser đang mở; danh sách rỗng thì thoát vòng lặp CEF.
     static BROWSERS: RefCell<Vec<Browser>> = const { RefCell::new(Vec::new()) };
+    static SHELL_WINDOW: RefCell<Option<Window>> = const { RefCell::new(None) };
+    static TAB_VIEWS: RefCell<HashMap<String, TabView>> = RefCell::new(HashMap::new());
 }
 
 /// Yêu cầu đóng mọi browser (Quit từ menu/Dock). App thoát khi browser cuối cùng đóng xong.
@@ -21,6 +49,67 @@ pub fn close_all_browsers() {
     for browser in browsers {
         if let Some(host) = browser.host() {
             host.close_browser(0);
+        }
+    }
+}
+
+/// Hiện đúng các tab shell yêu cầu tại toạ độ của chúng; ẩn các tab còn lại.
+fn apply_views(views: Vec<NativeView>) {
+    let Some(window) = SHELL_WINDOW.with_borrow(|w| w.clone()) else { return };
+    // Toạ độ shell tính từ góc vùng nội dung, còn CEF đặt overlay tính từ góc khung cửa sổ
+    // (gồm cả thanh tiêu đề) → cộng phần chênh giữa hai góc.
+    let (frame, client) = (window.bounds(), window.client_area_bounds_in_screen());
+    let origin = Point { x: client.x - frame.x, y: client.y - frame.y };
+    TAB_VIEWS.with_borrow_mut(|tabs| {
+        for (tab_id, tab) in tabs.iter() {
+            if !views.iter().any(|v| &v.tab_id == tab_id) {
+                tab.overlay.set_visible(0);
+            }
+        }
+        for v in views {
+            let tab = match tabs.entry(v.tab_id.clone()) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let Some(tab) = create_tab_view(&window, &v.tab_id, &v.url) else { continue };
+                    entry.insert(tab)
+                }
+            };
+            if tab.url != v.url {
+                if let Some(frame) = tab.view.browser().and_then(|b| b.main_frame()) {
+                    frame.load_url(Some(&CefString::from(v.url.as_str())));
+                }
+                tab.url = v.url.clone();
+            }
+            let bounds = Rect { x: origin.x + v.x, y: origin.y + v.y, width: v.width, height: v.height };
+            tab.overlay.set_bounds(Some(&bounds));
+            tab.overlay.set_visible(1);
+        }
+    });
+}
+
+fn create_tab_view(window: &Window, tab_id: &str, url: &str) -> Option<TabView> {
+    let mut client = TabClient::new(tab_id.to_string());
+    let mut delegate = VeloxBrowserViewDelegate::new();
+    let view = browser_view_create(
+        Some(&mut client),
+        Some(&CefString::from(url)),
+        Some(&BrowserSettings::default()),
+        None,
+        None,
+        Some(&mut delegate),
+    )?;
+    let overlay = window.add_overlay_view(Some(&mut View::from(&view)), DockingMode::CUSTOM, 1)?;
+    Some(TabView { view, overlay, url: url.to_string() })
+}
+
+wrap_task! {
+    struct ApplyViewsTask {
+        views: Vec<NativeView>,
+    }
+
+    impl Task {
+        fn execute(&self) {
+            apply_views(self.views.clone());
         }
     }
 }
@@ -54,16 +143,21 @@ wrap_browser_process_handler! {
 
     impl BrowserProcessHandler {
         fn on_context_initialized(&self) {
+            // `--url=` mở thẳng một cửa sổ web (kiểm nhân Chromium); mặc định mở shell Velox.
             let command_line = command_line_get_global().expect("thiếu command line");
             let url = CefString::from(&command_line.switch_value(Some(&CefString::from("url")))).to_string();
-            let url = if url.is_empty() { DEFAULT_URL.to_string() } else { url };
-            open_window(&url);
+            if !url.is_empty() {
+                open_window(&url, false);
+                return;
+            }
+            let (base_url, _) = HOST.get().expect("chưa gọi set_host");
+            open_window(&format!("{base_url}/?native=1"), true);
         }
     }
 }
 
 /// Mở một cửa sổ top-level chứa một BrowserView tải `url`.
-fn open_window(url: &str) {
+fn open_window(url: &str, is_shell: bool) {
     let mut client = VeloxClient::new();
     let mut view_delegate = VeloxBrowserViewDelegate::new();
     let browser_view = browser_view_create(
@@ -74,13 +168,14 @@ fn open_window(url: &str) {
         None,
         Some(&mut view_delegate),
     );
-    let mut window_delegate = VeloxWindowDelegate::new(RefCell::new(browser_view));
+    let mut window_delegate = VeloxWindowDelegate::new(RefCell::new(browser_view), is_shell);
     window_create_top_level(Some(&mut window_delegate));
 }
 
 wrap_window_delegate! {
     struct VeloxWindowDelegate {
         browser_view: RefCell<Option<BrowserView>>,
+        is_shell: bool,
     }
 
     impl ViewDelegate {
@@ -98,11 +193,18 @@ wrap_window_delegate! {
                 return;
             };
             window.add_child_view(Some(&mut View::from(browser_view)));
+            if self.is_shell {
+                SHELL_WINDOW.with_borrow_mut(|w| *w = Some(window.clone()));
+            }
             window.show();
         }
 
         fn on_window_destroyed(&self, _window: Option<&mut Window>) {
             *self.browser_view.borrow_mut() = None;
+            if self.is_shell {
+                SHELL_WINDOW.with_borrow_mut(|w| *w = None);
+                TAB_VIEWS.with_borrow_mut(|tabs| tabs.clear());
+            }
         }
 
         fn can_close(&self, _window: Option<&mut Window>) -> i32 {
@@ -112,6 +214,10 @@ wrap_window_delegate! {
                 Some(browser) => browser.host().map_or(1, |host| host.try_close_browser()),
                 None => 1,
             }
+        }
+
+        fn window_runtime_style(&self) -> RuntimeStyle {
+            RuntimeStyle::ALLOY
         }
     }
 }
@@ -129,13 +235,19 @@ wrap_browser_view_delegate! {
             _is_devtools: i32,
         ) -> i32 {
             // Popup (window.open, DevTools) mở thành cửa sổ riêng.
-            let mut delegate = VeloxWindowDelegate::new(RefCell::new(popup_browser_view.cloned()));
+            let mut delegate = VeloxWindowDelegate::new(RefCell::new(popup_browser_view.cloned()), false);
             window_create_top_level(Some(&mut delegate));
             1
+        }
+
+        // Kiểu Chrome chỉ cho 1 BrowserView mỗi cửa sổ; shell + các tab cần nhiều, nên dùng Alloy.
+        fn browser_runtime_style(&self) -> RuntimeStyle {
+            RuntimeStyle::ALLOY
         }
     }
 }
 
+// Client của shell UI và cửa sổ popup.
 wrap_client! {
     struct VeloxClient;
 
@@ -158,6 +270,54 @@ wrap_display_handler! {
             let window = browser_view_get_for_browser(browser).and_then(|view| view.window());
             if let Some(window) = window {
                 window.set_title(title);
+            }
+        }
+    }
+}
+
+// Client của trang web trong một tab: báo URL/tiêu đề mới về host để shell cập nhật.
+wrap_client! {
+    struct TabClient {
+        tab_id: String,
+    }
+
+    impl Client {
+        fn display_handler(&self) -> Option<DisplayHandler> {
+            Some(TabDisplayHandler::new(self.tab_id.clone()))
+        }
+
+        fn life_span_handler(&self) -> Option<LifeSpanHandler> {
+            Some(VeloxLifeSpanHandler::new())
+        }
+    }
+}
+
+wrap_display_handler! {
+    struct TabDisplayHandler {
+        tab_id: String,
+    }
+
+    impl DisplayHandler {
+        fn on_address_change(&self, _browser: Option<&mut Browser>, frame: Option<&mut Frame>, url: Option<&CefString>) {
+            if frame.is_none_or(|f| f.is_main() == 0) {
+                return;
+            }
+            let url = url.map(CefString::to_string).unwrap_or_default();
+            // Ghi nhận trước để lần shell gửi lại URL này không tải lại trang.
+            TAB_VIEWS.with_borrow_mut(|tabs| {
+                if let Some(tab) = tabs.get_mut(&self.tab_id) {
+                    tab.url = url.clone();
+                }
+            });
+            if let Some((_, host)) = HOST.get() {
+                host.report_tab_navigated(&self.tab_id, Some(&url), None);
+            }
+        }
+
+        fn on_title_change(&self, _browser: Option<&mut Browser>, title: Option<&CefString>) {
+            let title = title.map(CefString::to_string).unwrap_or_default();
+            if let Some((_, host)) = HOST.get() {
+                host.report_tab_navigated(&self.tab_id, None, Some(&title));
             }
         }
     }

@@ -633,6 +633,8 @@ fn build_router(state: AppState) -> Router {
 pub struct HostOptions {
     /// DB và kho khoá chỉ nằm trong RAM (test, smoke).
     pub in_memory: bool,
+    /// Thư mục chứa DB; None = biến môi trường VELOX_DATA_DIR hoặc `./.velox-data`.
+    pub data_dir: Option<PathBuf>,
 }
 
 /// Một vùng của shell UI mà lớp native (CEF) phải vẽ trang web của tab lên.
@@ -686,9 +688,11 @@ impl Host {
         let db = if opts.in_memory {
             VeloxDatabase::open_in_memory().expect("open in-memory db")
         } else {
-            let data_dir = std::env::var("VELOX_DATA_DIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(|_| PathBuf::from("./.velox-data"));
+            let data_dir = opts.data_dir.unwrap_or_else(|| {
+                std::env::var("VELOX_DATA_DIR")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|_| PathBuf::from("./.velox-data"))
+            });
             VeloxDatabase::open_file(&data_dir.join("velox-browser.sqlite")).expect("open sqlite wal")
         };
 
@@ -758,7 +762,7 @@ pub async fn run_cli() {
     let server_only = args.iter().any(|a| a == "--server-only");
     let in_memory = args.iter().any(|a| a == "--in-memory");
 
-    let host = Host::bind(HostOptions { in_memory }, None).await;
+    let host = Host::bind(HostOptions { in_memory, data_dir: None }, None).await;
     let base_url = host.base_url.clone();
     println!("VELOX_RUST_HOST_URL={base_url}");
 

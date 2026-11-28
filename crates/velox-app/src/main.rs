@@ -28,6 +28,8 @@ fn main() {
     let code = execute_process(Some(main_args), None::<&mut App>, std::ptr::null_mut());
     assert_eq!(code, -1, "velox chỉ chạy tiến trình browser");
 
+    start_host();
+
     let settings = Settings {
         root_cache_path: CefString::from(profile_dir().to_string_lossy().as_ref()),
         ..Default::default()
@@ -44,6 +46,24 @@ fn main() {
 
     run_message_loop();
     shutdown();
+}
+
+/// Chạy server shell UI (velox-desktop) ở thread nền; main thread dành cho vòng lặp CEF.
+/// Chờ tới khi server đã bind cổng để shell có URL mà tải.
+fn start_host() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let runtime = tokio::runtime::Runtime::new().expect("không tạo được tokio runtime");
+        runtime.block_on(async move {
+            let opts = velox_desktop::HostOptions { in_memory: false, data_dir: Some(profile_dir()) };
+            let sink: velox_desktop::NativeViewSink = std::sync::Arc::new(app::post_native_views);
+            let host = velox_desktop::Host::bind(opts, Some(sink)).await;
+            tx.send((host.base_url.clone(), host.handle())).expect("main thread đã thoát");
+            host.serve().await;
+        });
+    });
+    let (base_url, handle) = rx.recv().expect("server shell UI không khởi động được");
+    app::set_host(base_url, handle);
 }
 
 /// Thư mục profile (cookie, cache, đăng nhập) giữ qua các lần mở app.

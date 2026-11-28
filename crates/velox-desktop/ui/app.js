@@ -20,6 +20,8 @@ const replies = [];
 let copilotLoading = false;
 
 const el = (id) => document.getElementById(id);
+// Chạy trong Velox.app: trang web của tab do Chromium (CEF) vẽ đè lên ô giữ chỗ, không dùng iframe.
+const NATIVE = new URLSearchParams(location.search).has('native');
 
 function escapeHtml(str) {
   return String(str)
@@ -137,8 +139,10 @@ function renderAll() {
       .map((id) => {
         const t = state.tabs.find((x) => x.id === id);
         if (!t) return '';
+        const bar = `<div class="stage-persona-bar"><strong class="t-caption">${escapeHtml(t.title)}</strong><span class="pill mono">${escapeHtml(t.url)}</span></div>`;
+        if (NATIVE) return `<div class="pane-frame">${bar}<div class="pane-iframe" data-native-tab="${escapeHtml(t.id)}"></div></div>`;
         const src = t.url.startsWith('http://127.0.0.1') ? t.url : `/api/proxy-preview?url=${encodeURIComponent(t.url)}`;
-        return `<div class="pane-frame"><div class="stage-persona-bar"><strong class="t-caption">${escapeHtml(t.title)}</strong><span class="pill mono">${escapeHtml(t.url)}</span></div><iframe class="pane-iframe" src="${escapeHtml(src)}" title="${escapeHtml(t.title)}"></iframe></div>`;
+        return `<div class="pane-frame">${bar}<iframe class="pane-iframe" src="${escapeHtml(src)}" title="${escapeHtml(t.title)}"></iframe></div>`;
       })
       .join('');
   }
@@ -152,6 +156,31 @@ function renderAll() {
   }
 
   renderCopilotStream();
+  syncNativeViews();
+}
+
+// Báo cho Velox.app vùng nào vẽ trang web của tab nào. Khi modal/Glance mở thì ẩn hết,
+// vì trang web native luôn nằm đè lên HTML của shell.
+let lastNativeViews = '';
+const nativeResizeWatch = NATIVE ? new ResizeObserver(() => syncNativeViews()) : null;
+function syncNativeViews() {
+  if (!NATIVE || !state) return;
+  const overlayOpen = !el('modal-backdrop').classList.contains('hidden') || !el('glance-overlay').classList.contains('hidden');
+  const views = overlayOpen
+    ? []
+    : [...document.querySelectorAll('[data-native-tab]')]
+        .map((node) => {
+          const tab = state.tabs.find((t) => t.id === node.dataset.nativeTab);
+          const r = node.getBoundingClientRect();
+          return tab && { tabId: tab.id, url: tab.url, x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
+        })
+        .filter((v) => v && v.width > 0 && v.height > 0);
+  // Ô giữ chỗ có thể dịch chỗ mà khung ngoài không đổi cỡ (vd thanh tiêu đề cao lên khi font nạp xong).
+  document.querySelectorAll('[data-native-tab]').forEach((node) => nativeResizeWatch.observe(node));
+  const key = JSON.stringify(views);
+  if (key === lastNativeViews) return;
+  lastNativeViews = key;
+  api.call('/api/native/views', 'POST', { views }).catch((err) => showUiError(err));
 }
 
 function renderLegoBlock(block) {
@@ -549,3 +578,27 @@ runUiAction(async () => {
   state = await api.call('/api/state');
   renderAll();
 });
+
+if (NATIVE) {
+  // Bố cục đổi (thu gọn rail, đổi cỡ cửa sổ) hoặc mở/đóng lớp phủ → vẽ lại đúng chỗ.
+  new ResizeObserver(syncNativeViews).observe(el('split-grid'));
+  window.addEventListener('resize', syncNativeViews);
+  document.fonts.ready.then(syncNativeViews);
+  const overlayWatch = new MutationObserver(syncNativeViews);
+  overlayWatch.observe(el('modal-backdrop'), { attributes: true, attributeFilter: ['class'] });
+  overlayWatch.observe(el('glance-overlay'), { attributes: true, attributeFilter: ['class'] });
+
+  // Tiêu đề/URL do trang web tự đổi được Velox.app ghi vào DB; lấy về định kỳ.
+  let lastStateJson = '';
+  setInterval(async () => {
+    try {
+      const json = JSON.stringify(await api.call('/api/state'));
+      if (json === lastStateJson) return;
+      lastStateJson = json;
+      state = JSON.parse(json);
+      renderAll();
+    } catch {
+      // Lỗi tạm thời; lần lấy sau sẽ thử lại.
+    }
+  }, 1500);
+}

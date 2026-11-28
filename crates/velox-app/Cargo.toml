@@ -25,6 +25,8 @@ resources_path = "resources"
 
 [dependencies]
 cef = { version = "=158.0.0", default-features = false, features = ["sandbox"] }
+tokio = { version = "1.44", features = ["rt-multi-thread"] }
+velox-desktop = { path = "../velox-desktop" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.3"
