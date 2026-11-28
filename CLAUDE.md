@@ -27,7 +27,8 @@
 |---|---|
 | `crates/velox-core` | Lõi 100% Rust (`rusqlite` WAL+FTS5, `blake3`+`zstd` ChronoGit, `argon2`+`XChaCha20-Poly1305`+`X25519`+`HLC`, L2 Bloom Adblock `256 KB`, 4-Layer Privacy `bumpalo`, `Int8` 260B RRF, `FreezeScore`, BYOK/Ollama Router, C-ABI FFI) |
 | `crates/velox-mcp` | Local MCP Server JSON-RPC 2.0 bằng Rust thuần có kiểm soát Space Grant & Exclusion List |
-| `crates/velox-desktop` | Host Rust Desktop điều khiển nhân Chromium (`CEF Chrome Runtime` / CDP `Fetch.enable`) + shell UI Token khép kín (0% Node.js, 0% Electron) |
+| `crates/velox-desktop` | Thư viện host: server axum loopback phục vụ shell UI (`ui/`) + API; cầu nối native `POST /api/native/views` và `HostHandle`. Binary `velox-desktop` = chế độ CLI cũ (mở Chrome `--app`, không hiện được web ngoài trong tab) |
+| `crates/velox-app` | App desktop thật (`Velox.app`): CEF qua cef-rs, chạy host ở thread nền, mỗi tab là BrowserView overlay. **Workspace riêng** (cần CEF + cmake) — build/chạy bằng `scripts/setup-cef-macos.sh --run`, không bằng `cargo` ở gốc. Dùng kiểu Alloy vì kiểu Chrome chỉ cho 1 BrowserView mỗi cửa sổ |
 | `chromium-patches` | Cầu nối `BUILD.gn` + C++ `velox_core_ffi.h` nhúng thẳng `libvelox_core.a` vào cây nguồn `chromium/src` |
 | `packages/mobile-swift-core` | Gói lõi Swift 6 chạy thật (`swift test`) cho iOS/macOS (`WKContentRuleList`, Redactor, Int8 Vector, HLC, 1-Thumb/3-Snap/Glance) |
 | `apps/android-kotlin` | Lõi Kotlin + Jetpack Compose (`AndroidX WebKit ProfileStore`, Adblock Interceptor, Direct APK SHA-256, 1-Thumb UI) |
