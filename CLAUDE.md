@@ -19,6 +19,17 @@
 | `docs/08-FRONTIER-LABS-SPEC.md` | Kiến trúc 6+1 tính năng đột phá: Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom, AirHud & `velox-mcp` |
 | `docs/09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md` | 5 thuật toán lõi (Bloom L2, Int8 SIMD, FastCDC, FreezeScore, HLC), tối ưu hiệu năng, giảm ~80% RAM và AI runtime |
 | `docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md` | Spatial Canvas (Semantic Zoom), Fluid Island + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Anticipatory Raycast |
+| `docs/11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md` | Đối chiếu 14 trục kỹ thuật giữa Chrome, Arc, Dia, Zen Browser và ma trận truy vết triển khai Velox |
+
+## Bản đồ Mã nguồn Triển khai (`packages/`, `apps/`)
+
+| Gói / Ứng dụng | Vai trò |
+|---|---|
+| `packages/velox-core` | Lõi nghiệp vụ TypeScript + SQLite WAL (`node:sqlite` + FTS5) + Shield L2 Bloom + Privacy 4-Layer + Int8 RRF + FreezeScore + ChronoGit + BYOK/Ollama Router + E2EE CRDT |
+| `packages/velox-mcp` | Local MCP Server JSON-RPC 2.0 có phân quyền Space và lọc Exclusion List |
+| `apps/desktop` | Ứng dụng trình duyệt Desktop Chromium thật (`Electron` `BaseWindow` + `WebContentsView` + React 19 + Keychain `safeStorage` + Glance + Split-4 + Hover Compact + Safety Gate) |
+| `packages/mobile-swift-core` | Gói lõi Swift 6 chạy thật (`swift test`) cho iOS/macOS (`WKContentRuleList`, Redactor, Int8 Vector, HLC, 1-Thumb/3-Snap/Glance) |
+| `apps/android-kotlin` | Lõi Kotlin + Jetpack Compose (`AndroidX WebKit ProfileStore`, Adblock Interceptor, Direct APK SHA-256, 1-Thumb UI) |
 
 ## Bản đồ Prototype Thiết kế (`prototypes/`)
 

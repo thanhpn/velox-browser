@@ -1,8 +1,14 @@
 .DS_Store
 node_modules/
 dist/
+out/
 target/
 build/
+.vite/
+.swiftpm/
+.build/
+coverage/
+*.tsbuildinfo
 .env
 .env.*
 *.sqlite

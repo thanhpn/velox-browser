@@ -34,6 +34,16 @@ velox-browser/
 | 08 | [08-FRONTIER-LABS-SPEC.md](docs/08-FRONTIER-LABS-SPEC.md) | Đặc tả khả thi & kiến trúc 6+1 tính năng đột phá: Velox Morph, ChronoGit, Cortex Ambient RAG, Shadow Swarm, GhostRoom E2EE, AirHud & `velox-mcp` |
 | 09 | [09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md](docs/09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md) | Phân tích toán học 5 thuật toán lõi, công nghệ hiệu năng đa tiến trình, kiến trúc giảm ~80% RAM và tối ưu hoá AI/KV-Cache/GBNF |
 | 10 | [10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md](docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md) | Đặc tả Spatial Canvas (Semantic Zoom), Đảo Biến Hình + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Đọc vị Quỹ đạo |
+| 11 | [11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md](docs/11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md) | Đối chiếu 14 trục Chrome, Arc, Dia, Zen Browser → thiết kế lợi thế vượt trội & ma trận truy vết mã nguồn Velox |
+
+### Lệnh Chạy & Kiểm thử Mã nguồn Thực thi (`pnpm` + `swift test`)
+```bash
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm --filter @velox/desktop build && pnpm smoke:desktop
+cd packages/mobile-swift-core && swift test
+```
 
 ---
 
