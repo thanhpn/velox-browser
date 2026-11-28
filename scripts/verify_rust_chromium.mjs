@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import readline from 'node:readline';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/thanhpn/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core');
+const { chromium } = require('playwright-core');
 
-const repoRoot = '/Users/thanhpn/Documents/mbfs-dvc/velox-browser';
+const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const rustBin = resolve(repoRoot, 'target/debug/velox-desktop');
 
 async function run() {

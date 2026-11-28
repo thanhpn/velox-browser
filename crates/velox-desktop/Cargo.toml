@@ -3,6 +3,8 @@ name = "velox-desktop"
 version = "0.1.0"
 edition = "2024"
 description = "Velox Browser pure-Rust desktop host driving native Chromium Engine (CEF Chrome Runtime / CDP)"
+license = "MPL-2.0"
+repository = "https://github.com/thanhpn/velox-browser"
 
 [features]
 default = []

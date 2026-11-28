@@ -3,6 +3,8 @@ name = "velox-core"
 version = "0.1.0"
 edition = "2024"
 description = "Velox Browser pure-Rust core: SQLite WAL+FTS5, Shield Bloom L2, 4-Layer Privacy, Int8 SIMD/RRF, FreezeScore, ChronoGit BLAKE3+Zstd, BYOK/Ollama Router, Argon2id+XChaCha20+HLC Sync, and C-ABI FFI"
+license = "MPL-2.0"
+repository = "https://github.com/thanhpn/velox-browser"
 
 [lib]
 name = "velox_core"

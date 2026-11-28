@@ -3,6 +3,8 @@ name = "velox-mcp"
 version = "0.1.0"
 edition = "2024"
 description = "Velox Local MCP JSON-RPC 2.0 server with Space Grants, AI Exclusion List and PII Firewall"
+license = "MPL-2.0"
+repository = "https://github.com/thanhpn/velox-browser"
 
 [dependencies]
 rusqlite = { version = "0.32", features = ["bundled"] }

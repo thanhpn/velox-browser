@@ -10,13 +10,25 @@ Velox Browser được thiết kế theo mô hình **"Shared Rust Brain (`velox-
 
 ```text
 velox-browser/
-├── crates/velox-core (Dự kiến M1)  ──► N-API (Desktop) · UniFFI Swift (iOS) · UniFFI Kotlin (Android)
-├── apps/desktop (Dự kiến M1)       ──► Electron BaseWindow + WebContentsView (Chromium mới nhất)
-├── apps/ios (Dự kiến M5)           ──► Swift 6 + SwiftUI + WKWebView + WKContentRuleList
-├── apps/android (Dự kiến M6)       ──► Kotlin 2.x + Jetpack Compose + AndroidX WebKit / ProfileStore
-├── docs/                           ──► Bộ 6 tài liệu đặc tả Single Source of Truth (đã hoàn thành)
-└── prototypes/                     ──► Bộ thiết kế giao diện tương tác đa nền tảng (đã hoàn thành)
+├── crates/velox-core               ──► Lõi Rust: SQLite WAL+FTS5, Shield, BYOK/Ollama Router, mã hoá, C-ABI FFI
+├── crates/velox-mcp                ──► Local MCP Server JSON-RPC 2.0
+├── crates/velox-desktop            ──► Host desktop Rust + shell UI (nhân Chromium qua CEF — đang làm)
+├── chromium-patches/               ──► Cầu nối BUILD.gn + header C++ nhúng libvelox_core.a vào chromium/src
+├── packages/mobile-swift-core      ──► Lõi Swift 6 cho iOS/macOS (`swift test`)
+├── apps/android-kotlin             ──► Lõi Kotlin + Jetpack Compose (chưa có khung Gradle)
+├── docs/                           ──► 11 tài liệu đặc tả
+└── prototypes/                     ──► Bộ thiết kế giao diện tương tác (HTML tĩnh)
 ```
+
+## Trạng thái
+
+**Alpha, chưa dùng hằng ngày được.** Đặc tả và prototype đã đủ; phần code mới ở mức lõi có test:
+
+- `velox-core`, `velox-mcp`, `mobile-swift-core`: chạy và có test.
+- `velox-desktop`: shell UI và API chạy được, nhưng **chưa hiển thị trang web bên ngoài trong tab** — đang chuyển sang nhúng Chromium bằng CEF.
+- iOS / Android: mới có lõi, chưa có app hoàn chỉnh.
+
+Đóng góp (issue, PR) đều được hoan nghênh.
 
 ---
 
@@ -50,7 +62,7 @@ cd packages/mobile-swift-core && swift test
 Bộ prototype chạy thuần HTML5 + CSS Tokens + Vanilla JS (không phụ thuộc Tailwind CDN hay bundler, hỗ trợ đầy đủ 3 trạng thái nền, 5 Persona, cỡ chữ trợ năng 100%–125%, và 4 trạng thái dữ liệu).
 
 ```bash
-python3 -m http.server 8765 --directory /Users/thanhpn/Documents/mbfs-dvc/velox-browser
+python3 -m http.server 8765   # chạy ở thư mục gốc repo
 ```
 
 Sau đó mở trình duyệt tới:
@@ -62,3 +74,9 @@ Sau đó mở trình duyệt tới:
 - `http://localhost:8765/prototypes/frontier-labs.html` — Phòng thử nghiệm tương tác 6+1 tính năng đột phá (Morph, ChronoGit, Shadow Swarm, Cortex & GhostRoom, AirHud & Local MCP).
 - `http://localhost:8765/prototypes/perf-memory-lab.html` — Phòng mô phỏng định lượng Thuật toán (`FreezeScore`, `Int8` 260-byte SIMD), Ngân sách RAM & Đường ống AI.
 - `http://localhost:8765/prototypes/spatial-fluid-ui.html` — Phòng trải nghiệm Spatial Canvas, Đảo Biến Hình + Radial Menu, Quang học `--mx`/`--my`, Lego UI & Anticipatory Raycast.
+
+---
+
+## Giấy phép
+
+Phát hành theo [Mozilla Public License 2.0](LICENSE). Bạn được dùng, sửa và phân phối, kể cả trong sản phẩm thương mại; phần sửa trên các file của dự án phải được công khai theo cùng giấy phép.
