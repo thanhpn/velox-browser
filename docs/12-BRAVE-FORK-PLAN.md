@@ -31,6 +31,8 @@ pnpm start
 
 Mạng chậm/hay đứt nên mọi thứ đều lấy nông: fork brave-core clone `--depth 1`, Chromium `--no-history`. Cần lịch sử để rebase thì `git fetch --deepen=<n>` từng phần.
 
+**Bẫy clone nông:** brave-core phải có ít nhất một commit nâng phiên bản (message dạng `1.102.48`) trong lịch sử. Hook `lastchange` của Brave tìm commit đó; không thấy thì ghi `LASTCHANGE` toàn số 0, build timestamp ra số âm và build gãy ở DevTools (`Option '--build-timestamp' argument is ambiguous`). Sửa: trong `$BRAVE_SRC` chạy `git fetch --deepen=300 origin master`, rồi `pnpm run sync` (hoặc chạy lại riêng lệnh `lastchange.py ... --source-dir .` trong DEPS của brave-core).
+
 Yêu cầu theo wiki Brave (macOS): macOS SDK ≥ 15.4, Node 26, pnpm, Git ≥ 2.41. Ổ build phải APFS không phân biệt hoa/thường.
 
 ## Tính năng phụ thuộc server của Brave
