@@ -17,6 +17,10 @@ Mọi thứ nằm trên ổ ngoài để mang sang máy khác làm tiếp:
 └── START-HERE.md
 ```
 
+## Nhánh
+
+Code của Velox nằm ở nhánh `velox` của fork; `master` để nguyên theo Brave gốc, dùng khi kéo bản cập nhật.
+
 ## Build
 
 ```bash
@@ -50,7 +54,8 @@ Bảng kiểm kê lập ở M2, mỗi dòng: tính năng · endpoint Brave đang
 | Mốc | Việc | Xong khi |
 |---|---|---|
 | M0 ✅ | Build Brave gốc từ fork trên máy này | Xong 2026-11-29: bản Component (Chromium 159) chạy, tải trang thật. Build qua nhiều phiên vì bị ngắt; lần cuối ~21k bước mất 37 phút trên M4 Pro 12 nhân. `out/Component_arm64` 59 GB |
-| M1 | Đổi thương hiệu: tên, logo, bundle id, kênh cập nhật | Không còn tên/logo Brave ở giao diện và gói cài |
+| M1a ✅ | Đổi thương hiệu app: tên, bundle id `com.velox.browser[.kênh]`, icon macOS, logo (`velox/branding/` trong fork) | Xong 2026-11-29: app build ra là `Velox Development.app`, icon Velox |
+| M1b | Đổi chữ "Brave" trong chuỗi giao diện (~1.500 chỗ tiếng Anh, ~50 ngôn ngữ) bằng bước tự động lúc build; giữ tên dịch vụ Brave tới M2 | Trang Giới thiệu, menu, cài đặt hiện "Velox" ở mọi ngôn ngữ |
 | M2 | Kiểm kê tính năng gọi server Brave, chọn hướng cho từng cái | Bảng kiểm kê đủ mọi endpoint của Brave mà bản build gọi tới |
 | M3 | Gắn lõi Rust `velox-core` vào build (GN; xem `chromium-patches/`) | Một tính năng Velox (vd Shield hoặc BYOK router) chạy trong bản build |
 | M4 | Giao diện Velox (tab dọc, Copilot, Spaces) trên WebUI/Views | Theo `docs/05` và `docs/10` |
