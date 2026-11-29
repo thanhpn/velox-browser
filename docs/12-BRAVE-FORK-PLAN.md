@@ -31,7 +31,7 @@ pnpm start
 
 Mạng chậm/hay đứt nên mọi thứ đều lấy nông: fork brave-core clone `--depth 1`, Chromium `--no-history`. Cần lịch sử để rebase thì `git fetch --deepen=<n>` từng phần.
 
-**Bẫy clone nông:** brave-core phải có ít nhất một commit nâng phiên bản (message dạng `1.102.48`) trong lịch sử. Hook `lastchange` của Brave tìm commit đó; không thấy thì ghi `LASTCHANGE` toàn số 0, build timestamp ra số âm và build gãy ở DevTools (`Option '--build-timestamp' argument is ambiguous`). Sửa: trong `$BRAVE_SRC` chạy `git fetch --deepen=300 origin master`, rồi `pnpm run sync` (hoặc chạy lại riêng lệnh `lastchange.py ... --source-dir .` trong DEPS của brave-core).
+**Bẫy clone nông:** brave-core phải có ít nhất một commit nâng phiên bản (message dạng `1.102.48`) trong lịch sử. Hook `lastchange` của Brave tìm commit đó; không thấy thì ghi `LASTCHANGE` toàn số 0, build timestamp ra số âm và build gãy ở DevTools (`Option '--build-timestamp' argument is ambiguous`). Sửa: trong `$BRAVE_SRC` chạy `git fetch --deepen=300 origin master`, rồi `pnpm run sync` (hoặc chạy lại riêng lệnh `lastchange.py ... --source-dir .` trong DEPS của brave-core). Nếu đã từng build thì phải tạo lại file GN, vì build không chính thức chỉ theo dõi `LASTCHANGE.dummy` nên không tự tạo lại: trong `src/` chạy `buildtools/mac/gn gen out/Component_arm64`, rồi kiểm `grep -o -e '--build-timestamp [-0-9]*' out/Component_arm64/toolchain.ninja` ra số dương.
 
 Yêu cầu theo wiki Brave (macOS): macOS SDK ≥ 15.4, Node 26, pnpm, Git ≥ 2.41. Ổ build phải APFS không phân biệt hoa/thường.
 
