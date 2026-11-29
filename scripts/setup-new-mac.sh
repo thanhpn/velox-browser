@@ -10,6 +10,10 @@ MISSING=0
 
 echo "== Xcode (bắt buộc, cài từ App Store; Brave cần macOS SDK ≥ 15.4)"
 if SDK=$(xcrun --sdk macosx --show-sdk-version 2>/dev/null); then ok "macOS SDK $SDK"; else need "Chưa có Xcode đầy đủ: cài Xcode rồi chạy 'sudo xcode-select -s /Applications/Xcode.app'"; fi
+# Từ Xcode 26, Metal Toolchain (ANGLE của Chromium cần để biên dịch shader) là thành phần tải riêng.
+if xcodebuild -showComponent MetalToolchain 2>/dev/null | grep -q 'Status: installed'; then ok "Metal Toolchain"; else
+  echo "  … tải Metal Toolchain (~700MB)"; xcodebuild -downloadComponent MetalToolchain && ok "Metal Toolchain" || need "Metal Toolchain: chạy 'xcodebuild -downloadComponent MetalToolchain'"
+fi
 
 echo "== Homebrew + cmake/ninja (cmake cho bản thử CEF)"
 if command -v brew >/dev/null; then
