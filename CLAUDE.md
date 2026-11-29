@@ -1,9 +1,9 @@
 # velox-browser — Bối cảnh Workspace & Quy tắc Dự án
 
-**Velox Browser** là dự án trình duyệt thế hệ mới lấy AI làm gốc (AI-as-Core), hỗ trợ BYOK + Local/On-Device AI, đồng bộ Zero-Knowledge E2EE trên 4 nhóm nền tảng: **macOS**, **Windows/Linux PC**, **Native iOS (Swift 6 + SwiftUI)** và **Native Android (Kotlin + Jetpack Compose)**. Repo này nằm độc lập trong workspace chung (cùng họ thương hiệu Velox với `../velox-web/` nhưng độc lập hoàn toàn về mã nguồn và vòng đời).
+**Velox Browser** là dự án trình duyệt thế hệ mới lấy AI làm gốc (AI-as-Core), hỗ trợ BYOK + Local/On-Device AI, đồng bộ Zero-Knowledge E2EE trên 4 nhóm nền tảng: **macOS**, **Windows/Linux PC**, **Native iOS (Swift 6 + SwiftUI)** và **Native Android (Kotlin + Jetpack Compose)**. Repo nằm trên ổ ngoài tại `/Volumes/M4ProMax/velox/velox-browser`, cạnh thư mục build Brave `../brave-build.noindex/` — đọc `../START-HERE.md` khi mở trên máy mới.
 
-- **Tổng quan workspace cha**: xem `../ARCHITECTURE.md` khi mở thư mục gốc; chỉ thao tác `git` bên trong chính thư mục `velox-browser/`.
-- **Quy tắc giao diện, tự review và tối ưu**: tuân thủ `~/.claude/CLAUDE.md` (trỏ tới `../.claude/GLOBAL_RULES.md`).
+- **Hướng desktop hiện tại: fork Brave** — đọc `docs/12-BRAVE-FORK-PLAN.md` trước khi làm gì với bản desktop. Tính năng gọi server của Brave chuyển sang server Velox hoặc thuật toán trong app, không chỉ tắt đi.
+- Repo này và fork `../brave-build.noindex/src/brave` là hai git repo riêng; chạy `git` trong đúng repo của việc đang làm.
 
 ## Bản đồ Tài liệu Đặc tả (`docs/`)
 
@@ -20,6 +20,7 @@
 | `docs/09-ALGORITHMS-PERFORMANCE-MEMORY-AI-SPEC.md` | 5 thuật toán lõi (Bloom L2, Int8 SIMD, FastCDC, FreezeScore, HLC), tối ưu hiệu năng, giảm ~80% RAM và AI runtime |
 | `docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md` | Spatial Canvas (Semantic Zoom), Fluid Island + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Anticipatory Raycast |
 | `docs/11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md` | Đối chiếu 14 trục kỹ thuật giữa Chrome, Arc, Dia, Zen Browser và ma trận truy vết triển khai Velox |
+| `docs/12-BRAVE-FORK-PLAN.md` | Quyết định fork Brave, bố cục thư mục, lệnh build, hướng xử lý tính năng phụ thuộc server Brave, lộ trình M0–M5 |
 
 ## Bản đồ Mã nguồn Triển khai (`crates/`, `packages/`, `apps/`, `chromium-patches/`)
 
@@ -28,7 +29,7 @@
 | `crates/velox-core` | Lõi 100% Rust (`rusqlite` WAL+FTS5, `blake3`+`zstd` ChronoGit, `argon2`+`XChaCha20-Poly1305`+`X25519`+`HLC`, L2 Bloom Adblock `256 KB`, 4-Layer Privacy `bumpalo`, `Int8` 260B RRF, `FreezeScore`, BYOK/Ollama Router, C-ABI FFI) |
 | `crates/velox-mcp` | Local MCP Server JSON-RPC 2.0 bằng Rust thuần có kiểm soát Space Grant & Exclusion List |
 | `crates/velox-desktop` | Thư viện host: server axum loopback phục vụ shell UI (`ui/`) + API; cầu nối native `POST /api/native/views` và `HostHandle`. Binary `velox-desktop` = chế độ CLI cũ (mở Chrome `--app`, không hiện được web ngoài trong tab) |
-| `crates/velox-app` | App desktop thật (`Velox.app`): CEF qua cef-rs, chạy host ở thread nền, mỗi tab là BrowserView overlay. **Workspace riêng** (cần CEF + cmake) — build/chạy bằng `scripts/setup-cef-macos.sh --run`, không bằng `cargo` ở gốc. Dùng kiểu Alloy vì kiểu Chrome chỉ cho 1 BrowserView mỗi cửa sổ |
+| `crates/velox-app` | Bản thử desktop (`Velox.app`, trước khi chọn fork Brave — chỉ để tham khảo): CEF qua cef-rs, chạy host ở thread nền, mỗi tab là BrowserView overlay. **Workspace riêng** (cần CEF + cmake) — build/chạy bằng `scripts/setup-cef-macos.sh --run`, không bằng `cargo` ở gốc. Dùng kiểu Alloy vì kiểu Chrome chỉ cho 1 BrowserView mỗi cửa sổ |
 | `chromium-patches` | Cầu nối `BUILD.gn` + C++ `velox_core_ffi.h` nhúng thẳng `libvelox_core.a` vào cây nguồn `chromium/src` |
 | `packages/mobile-swift-core` | Gói lõi Swift 6 chạy thật (`swift test`) cho iOS/macOS (`WKContentRuleList`, Redactor, Int8 Vector, HLC, 1-Thumb/3-Snap/Glance) |
 | `apps/android-kotlin` | Lõi Kotlin + Jetpack Compose (`AndroidX WebKit ProfileStore`, Adblock Interceptor, Direct APK SHA-256, 1-Thumb UI) |

@@ -1,0 +1,60 @@
+# 12 — Kế hoạch fork Brave cho bản desktop
+
+**Quyết định (2026-11-29):** bản desktop của Velox dựa trên fork của [brave-core](https://github.com/brave/brave-core) (MPL-2.0) thay vì tự dựng shell trên CEF. Lý do: cần đủ tính năng của một trình duyệt hoàn chỉnh (tải file, quyền, mật khẩu, extension, in, PDF, đồng bộ...) mà tự viết trên CEF thì không kham nổi.
+
+`crates/velox-app` (CEF) là bản thử trước quyết định này: chạy được, nhưng không còn là hướng chính. Giữ lại để tham khảo cách nhúng lõi Rust và shell UI.
+
+## Bố cục
+
+Mọi thứ nằm trên ổ ngoài để mang sang máy khác làm tiếp:
+
+```
+/Volumes/M4ProMax/velox/
+├── velox-browser/                  repo này (đặc tả, lõi Rust, prototype)
+├── brave-build.noindex/            thư mục dự án Brave; hậu tố .noindex để Spotlight bỏ qua
+│   └── src/brave/                  fork brave-core: origin = thanhpn/velox-brave-core, upstream = brave/brave-core
+├── claude/                         session Claude Code + memory (restore.sh / save.sh)
+└── START-HERE.md
+```
+
+## Build
+
+```bash
+scripts/setup-new-mac.sh                 # một lần trên mỗi máy: Xcode, Node 26 + pnpm, Rust, cmake
+source scripts/brave-env.sh              # mỗi shell: bật Node 26, đặt $BRAVE_SRC
+cd "$BRAVE_SRC"
+pnpm install
+pnpm run init                            # tải mã Chromium (hàng chục GB, lâu)
+pnpm run build                           # build component; `pnpm run build Release` cho bản phát hành
+pnpm start
+```
+
+Yêu cầu theo wiki Brave (macOS): macOS SDK ≥ 15.4, Node 26, pnpm, Git ≥ 2.41. Ổ build phải APFS không phân biệt hoa/thường.
+
+## Tính năng phụ thuộc server của Brave
+
+Không chỉ tắt đi. Mỗi tính năng gọi server của Brave đi một trong ba hướng:
+
+1. **Server của Velox** — chạy trên hạ tầng của chủ dự án (ví dụ đồng bộ, cập nhật).
+2. **Trong app** — viết lại để chạy độc lập hoặc bất đồng bộ bằng thuật toán đóng gói sẵn (ví dụ danh sách chặn tải sẵn, AI cục bộ / BYOK thay Leo).
+3. **Bỏ** — khi không hợp với Velox (ví dụ ví crypto, quảng cáo BAT).
+
+Bảng kiểm kê lập ở M2, mỗi dòng: tính năng · endpoint Brave đang gọi · hướng chọn · trạng thái.
+
+## Lộ trình
+
+| Mốc | Việc | Xong khi |
+|---|---|---|
+| M0 | Build Brave gốc từ fork trên máy này | `pnpm start` mở được trình duyệt; ghi lại thời gian build và dung lượng |
+| M1 | Đổi thương hiệu: tên, logo, bundle id, kênh cập nhật | Không còn tên/logo Brave ở giao diện và gói cài |
+| M2 | Kiểm kê tính năng gọi server Brave, chọn hướng cho từng cái | Bảng kiểm kê đủ mọi endpoint của Brave mà bản build gọi tới |
+| M3 | Gắn lõi Rust `velox-core` vào build (GN; xem `chromium-patches/`) | Một tính năng Velox (vd Shield hoặc BYOK router) chạy trong bản build |
+| M4 | Giao diện Velox (tab dọc, Copilot, Spaces) trên WebUI/Views | Theo `docs/05` và `docs/10` |
+| M5 | Ký + notarize, phát hành | Máy khác tải về mở được không bị Gatekeeper chặn |
+
+## Ràng buộc đã biết
+
+- **Rebase:** Chromium ra bản mới mỗi 4 tuần; Brave theo Chromium, fork theo Brave (`git fetch upstream` rồi `pnpm run sync`). Giữ thay đổi của Velox gọn để rebase ít xung đột.
+- **Widevine:** thoả thuận của Brave với Google không đi theo fork; Netflix/Spotify Web cần thoả thuận riêng.
+- **Codec H.264/AAC:** bản quyền sáng chế là trách nhiệm của bên phát hành.
+- **Thương hiệu:** tên và logo Brave không được dùng trong bản phát hành.
