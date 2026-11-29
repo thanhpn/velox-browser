@@ -49,12 +49,24 @@ Bảng kiểm kê lập ở M2, mỗi dòng: tính năng · endpoint Brave đang
 
 | Mốc | Việc | Xong khi |
 |---|---|---|
-| M0 | Build Brave gốc từ fork trên máy này | `pnpm start` mở được trình duyệt; ghi lại thời gian build và dung lượng |
+| M0 ✅ | Build Brave gốc từ fork trên máy này | Xong 2026-11-29: bản Component (Chromium 159) chạy, tải trang thật. Build qua nhiều phiên vì bị ngắt; lần cuối ~21k bước mất 37 phút trên M4 Pro 12 nhân. `out/Component_arm64` 59 GB |
 | M1 | Đổi thương hiệu: tên, logo, bundle id, kênh cập nhật | Không còn tên/logo Brave ở giao diện và gói cài |
 | M2 | Kiểm kê tính năng gọi server Brave, chọn hướng cho từng cái | Bảng kiểm kê đủ mọi endpoint của Brave mà bản build gọi tới |
 | M3 | Gắn lõi Rust `velox-core` vào build (GN; xem `chromium-patches/`) | Một tính năng Velox (vd Shield hoặc BYOK router) chạy trong bản build |
 | M4 | Giao diện Velox (tab dọc, Copilot, Spaces) trên WebUI/Views | Theo `docs/05` và `docs/10` |
 | M5 | Ký + notarize, phát hành | Máy khác tải về mở được không bị Gatekeeper chặn |
+
+## Chạy bản build
+
+```bash
+"$BRAVE_SRC/../out/Component_arm64/Brave Browser Development.app/Contents/MacOS/Brave Browser Development" \
+  --user-data-dir=/tmp/velox-dev-profile --use-mock-keychain
+```
+
+- Lần mở đầu tiên trên một máy có thể đứng 1–2 phút không hiện cửa sổ: macOS kiểm hàng trăm `.dylib` của bản Component trên ổ USB. Mở lại là nhanh.
+- `--use-mock-keychain` tránh hộp thoại xin mật khẩu Keychain ("Safe Storage") mỗi lần build lại đổi chữ ký.
+- Lỗi `code_sign_clone_manager ... clonefile` trong log là vô hại: tính năng sao chép app của Chrome không làm được khi app nằm khác ổ với thư mục tạm.
+- Build phải chạy tách khỏi phiên Claude Code (`nohup caffeinate -i ...`), nếu không sẽ bị ngắt khi phiên kết thúc.
 
 ## Ràng buộc đã biết
 
