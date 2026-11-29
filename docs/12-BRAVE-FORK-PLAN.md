@@ -24,10 +24,12 @@ scripts/setup-new-mac.sh                 # một lần trên mỗi máy: Xcode, 
 source scripts/brave-env.sh              # mỗi shell: bật Node 26, đặt $BRAVE_SRC
 cd "$BRAVE_SRC"
 pnpm install
-pnpm run init                            # tải mã Chromium (hàng chục GB, lâu)
+pnpm run init --no-history               # tải mã Chromium không kèm lịch sử (vẫn hàng chục GB, lâu)
 pnpm run build                           # build component; `pnpm run build Release` cho bản phát hành
 pnpm start
 ```
+
+Mạng chậm/hay đứt nên mọi thứ đều lấy nông: fork brave-core clone `--depth 1`, Chromium `--no-history`. Cần lịch sử để rebase thì `git fetch --deepen=<n>` từng phần.
 
 Yêu cầu theo wiki Brave (macOS): macOS SDK ≥ 15.4, Node 26, pnpm, Git ≥ 2.41. Ổ build phải APFS không phân biệt hoa/thường.
 
