@@ -55,7 +55,7 @@ Bảng kiểm kê lập ở M2, mỗi dòng: tính năng · endpoint Brave đang
 |---|---|---|
 | M0 ✅ | Build Brave gốc từ fork trên máy này | Xong 2026-11-29: bản Component (Chromium 159) chạy, tải trang thật. Build qua nhiều phiên vì bị ngắt; lần cuối ~21k bước mất 37 phút trên M4 Pro 12 nhân. `out/Component_arm64` 59 GB |
 | M1a ✅ | Đổi thương hiệu app: tên, bundle id `com.velox.browser[.kênh]`, icon macOS, logo (`velox/branding/` trong fork) | Xong 2026-11-29: app build ra là `Velox Development.app`, icon Velox |
-| M1b | Đổi chữ "Brave" trong chuỗi giao diện (~1.500 chỗ tiếng Anh, ~50 ngôn ngữ) bằng bước tự động lúc build; giữ tên dịch vụ Brave tới M2 | Trang Giới thiệu, menu, cài đặt hiện "Velox" ở mọi ngôn ngữ |
+| M1b ✅ | Đổi chữ "Brave" trong chuỗi giao diện desktop (`velox/branding/rebrand_strings.py`) | Xong 2026-11-29: 1.423 câu, 103.193 mục dịch; trang Giới thiệu hiện "About Velox" / "Giới thiệu về Velox". Câu về dịch vụ/pháp lý/dữ liệu giữ "Brave" tới M2 |
 | M2 | Kiểm kê tính năng gọi server Brave, chọn hướng cho từng cái | Bảng kiểm kê đủ mọi endpoint của Brave mà bản build gọi tới |
 | M3 | Gắn lõi Rust `velox-core` vào build (GN; xem `chromium-patches/`) | Một tính năng Velox (vd Shield hoặc BYOK router) chạy trong bản build |
 | M4 | Giao diện Velox (tab dọc, Copilot, Spaces) trên WebUI/Views | Theo `docs/05` và `docs/10` |
@@ -75,6 +75,7 @@ Bảng kiểm kê lập ở M2, mỗi dòng: tính năng · endpoint Brave đang
 
 ## Ràng buộc đã biết
 
+- **Chuỗi giao diện khi rebase:** file `.grd/.grdp/.xtb` xung đột thì lấy bản của Brave (`git checkout --theirs`) rồi chạy lại `python3 velox/branding/rebrand_strings.py`; đừng sửa tay. Script giữ nguyên câu nhắc tới dịch vụ Brave, pháp lý, gửi/thu thập dữ liệu — đổi tên ở đó sẽ nói sai sự thật.
 - **Rebase:** Chromium ra bản mới mỗi 4 tuần; Brave theo Chromium, fork theo Brave (`git fetch upstream` rồi `pnpm run sync`). Giữ thay đổi của Velox gọn để rebase ít xung đột.
 - **Widevine:** thoả thuận của Brave với Google không đi theo fork; Netflix/Spotify Web cần thoả thuận riêng.
 - **Codec H.264/AAC:** bản quyền sáng chế là trách nhiệm của bên phát hành.
