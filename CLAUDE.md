@@ -21,6 +21,7 @@
 | `docs/10-SPATIAL-FLUID-GENERATIVE-UI-SPEC.md` | Spatial Canvas (Semantic Zoom), Fluid Island + Radial Menu, Vật lý Lò xo & Quang học, Lego UI & Anticipatory Raycast |
 | `docs/11-COMPETITOR-BENCHMARK-CHROME-ARC-DIA-ZEN.md` | Đối chiếu 14 trục kỹ thuật giữa Chrome, Arc, Dia, Zen Browser và ma trận truy vết triển khai Velox |
 | `docs/12-BRAVE-FORK-PLAN.md` | Quyết định fork Brave, bố cục thư mục, lệnh build, hướng xử lý tính năng phụ thuộc server Brave, lộ trình M0–M5 |
+| `docs/13-VELOX-UPDATE-SERVER.md` | Server cập nhật thành phần riêng (server Brave từ chối bản fork): go-update + DynamoDB Local + nginx trên server nhà, khoá ký, thứ tự chuyển thành phần U1–U4 |
 
 ## Bản đồ Mã nguồn Triển khai (`crates/`, `packages/`, `apps/`, `chromium-patches/`)
 
